@@ -1,0 +1,43 @@
+* { box-sizing:border-box }
+body { margin:0; color:#eef4ff; background:linear-gradient(160deg,#132642,#080f21 65%); min-height:100svh; font:18px/1.9 "Songti SC",SimSun,serif }
+a,button { color:inherit; text-decoration:none; cursor:pointer; transition:color .2s,text-shadow .2s }
+button { font:inherit; border:0; background:none; padding:.5em }
+a:hover,button:hover,a:focus-visible,button:focus-visible { color:#ffebbf; text-shadow:0 0 14px #ffde98aa }
+header,nav { display:flex; align-items:center; justify-content:space-between; gap:1.8rem; flex-wrap:wrap }
+header { padding:1.6rem 5vw; font:14px/2 system-ui; letter-spacing:.08em; border-bottom:1px solid #b3d0ff26 }
+body:has(.coast) header { position:absolute; width:100%; z-index:1; justify-content:flex-end; border:none; background:linear-gradient(#030820a1,transparent) }
+body:has(.coast) header>a { display:none }
+.coast { min-height:100svh; background:center/cover no-repeat; display:grid; align-items:center; padding:6rem 0 12vh 10vw; text-shadow:0 2px 14px #01071e }
+.coast section { width:fit-content; animation:appear .5s ease-out }
+#title { text-align:center }
+small,time,.return { color:#c1d7fa; font:12px/2 system-ui; letter-spacing:.25em }
+h1 { font-weight:400; line-height:1.45 }
+#title h1 { font-size:clamp(36px,5vw,90px); letter-spacing:.15em; margin:.15em -.15em .7em 0 }
+#start { display:inline-block; padding:.65rem 2.4rem; font:16px/2 system-ui; letter-spacing:.22em; border-block:1px solid #cedfff80; background:linear-gradient(90deg,transparent,#bcdcff22,transparent); animation:breathe 3s ease-in-out infinite }
+#welcome { position:absolute; bottom:0; left:0; width:100%; padding:5rem 10vw 5vh; background:linear-gradient(transparent,#060d25e8 36%,#060d25); text-align:right }
+#welcome strong,#line { display:block; text-align:left; font-size:clamp(18px,2vw,26px); font-weight:400; letter-spacing:.06em }
+#welcome strong { color:#ffe8ba; font-size:18px }
+#welcome button { margin-left:1rem }
+#menu a:nth-child(-n+4) { display:block; font-size:clamp(22px,2vw,36px); letter-spacing:.25em; padding:.45em 1em .45em 0; border-bottom:1px solid #dbe6ff44 }
+#menu small { margin-right:1.6rem }
+#menu button { margin:1rem 0 0 1rem }
+.paper { max-width:48rem; margin:auto; padding:8vh 1.5rem }
+.paper h1 { font-size:clamp(26px,4vw,40px); margin:.6rem 0 2rem }
+.row { display:block; padding:1rem 0; border-block:1px solid #bfd3f338 }
+time,.return { margin-right:1.5rem; letter-spacing:.1em }
+.return { display:inline-block; margin-top:3rem; font-size:15px }
+article { overflow-wrap:anywhere }
+article img { max-width:100%; height:auto }
+article a { text-decoration:underline }
+article .katex-display { overflow-x:auto; padding:.5rem 0 }
+@keyframes appear { from { opacity:0; transform:translateY(6px) } }
+@keyframes breathe { 50% { text-shadow:0 0 14px #fff; border-color:#fff } }
+@media(max-width:760px) {
+  header,nav { justify-content:center; gap:.25rem 1rem; font-size:13px }
+  body:has(.coast) header { justify-content:center }
+  .coast { background-position:66% center; justify-items:center; padding:8rem 0 12vh }
+  #title,#menu { background:radial-gradient(ellipse,#04102a99,transparent 72%) }
+  #welcome { position:relative; align-self:end; margin-bottom:-12vh; padding:4rem 7vw 1rem }
+  time { display:block }
+}
+@media(prefers-reduced-motion:reduce) { *,#start,.coast section { animation:none; transition:none } }

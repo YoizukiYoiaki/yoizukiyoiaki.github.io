@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="154" viewBox="0 0 720 154">
+<rect width="720" height="154" rx="8" fill="#111f39"/>
+<circle cx="80" cy="76" r="36" fill="#fff4d5"/><circle cx="65" cy="68" r="34" fill="#111f39"/>
+<path d="M128 77H586l-12 -6m12 6 -12 6" stroke="#ffe5a9" fill="none"/>
+<text x="356" y="58" text-anchor="middle" font-family="serif" font-size="21" fill="#fff4d5">384 000 km</text>
+<path d="M608 86a32 32 0 0 1 64 0zM614 92h52v21h-52z" fill="#99b6dd"/>
+<path d="M640 81l-25 -34" stroke="#99b6dd" stroke-width="9"/>
+</svg>

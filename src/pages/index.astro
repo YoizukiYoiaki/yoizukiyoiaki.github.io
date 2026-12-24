@@ -1,0 +1,42 @@
+---
+import Page from '../layouts/Page.astro';
+import { coast, greetings, sections } from '../data/site';
+---
+<Page>
+  <main class="coast" style={{backgroundImage: 'url('+coast+')'}}>
+    <section id="title">
+      <small>YOIZUKI OBSERVATORY</small>
+      <h1>宵月观测所</h1>
+      <a id="start" href="/academic/">▷　START</a>
+    </section>
+    <section id="welcome" hidden aria-label="欢迎对白">
+      <strong>✧　宵月宵明</strong>
+      <p id="line" tabindex="-1" data-lines={JSON.stringify(greetings)}></p>
+      <button id="skip">跳过</button><button id="next">继续　▷</button>
+    </section>
+    <section id="menu" hidden aria-label="板块选择">
+      {sections.map((s,i) => <a href={'/'+s.id+'/'}><small>0{i+1}</small>{s.name}</a>)}
+      <a href="/about/">关于本站</a><button id="back">返回标题</button>
+    </section>
+  </main>
+</Page>
+<script>
+  const title = document.querySelector<HTMLElement>('#title')!;
+  const welcome = document.querySelector<HTMLElement>('#welcome')!;
+  const menu = document.querySelector<HTMLElement>('#menu')!;
+  const line = document.querySelector<HTMLElement>('#line')!;
+  const lines: string[] = JSON.parse(line.dataset.lines!);
+  function show(panel: HTMLElement) {
+    for (const item of [title, welcome, menu]) item.hidden = item !== panel;
+    panel.querySelector<HTMLElement>('a, [tabindex]')?.focus();
+  }
+  document.querySelector('#start')!.addEventListener('click', event => {
+    event.preventDefault();
+    line.textContent = lines[Math.floor(Math.random() * lines.length)];
+    show(welcome);
+  });
+  for (const button of welcome.querySelectorAll('button')) {
+    button.addEventListener('click', () => show(menu));
+  }
+  document.querySelector('#back')!.addEventListener('click', () => show(title));
+</script>

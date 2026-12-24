@@ -1,0 +1,24 @@
+---
+import { sections } from '../data/site';
+import '../styles/site.css';
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>{title ? title + ' · 宵月观测所' : '宵月观测所'}</title>
+</head>
+<body>
+  <header>
+    <a href="/">宵月观测所</a>
+    <nav aria-label="常规导航">
+      {sections.map(s => <a href={'/'+s.id+'/'}>{s.name}</a>)}
+      <a href="/about/">关于本站</a>
+    </nav>
+  </header>
+  <slot />
+</body>
+</html>
