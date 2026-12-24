@@ -153,6 +153,127 @@ body:has(.reader) {
 .prose .xiaoming summary::before { content: "✦" }
 .prose .annotation summary:is(:hover,:focus-visible) { color: #fff }
 .prose .annotation p { margin: 0; padding-block: .15em .6em }
+
+/* D2 朦胧星海。背景单独渐隐，让胸像可以越过上边线。 */
+.prose .xiaoming[open] {
+  position: relative;
+  isolation: isolate;
+  margin-block: 2.25rem 1.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.prose .xiaoming[open]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --edge: linear-gradient(90deg, transparent, #b7a9da70 38%, #7d98cc3a 75%, transparent);
+  background:
+    var(--edge) top / 100% 1px no-repeat,
+    var(--edge) bottom / 100% 1px no-repeat,
+    #141b33 url(/dialogue/coast.webp) center / 100% 100%;
+  mask-image: linear-gradient(90deg, transparent, black 12% 90%, transparent);
+}
+/* 原生 summary 保留折叠标题和键盘操作。 */
+.prose .xiaoming[open] summary {
+  position: absolute;
+  z-index: 1;
+  top: .35rem;
+  right: .4rem;
+  width: 44px;
+  height: 44px;
+  font-size: 0;
+  background: url(/dialogue/pin.svg) center / 25px no-repeat;
+}
+.prose .xiaoming[open] summary::before,
+.prose .xiaoming[open] summary::after { content: none }
+.prose .xiaoming[open] summary:is(:hover,:focus-visible) { filter: brightness(1.3) }
+.dialogue { display: grid; gap: 2rem }
+.dialogue .turn {
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  gap: 1.6%;
+  padding-inline: 2% 4%;
+}
+/* 所有台词叠放，由最长的一句定高，翻页时按钮位置不变。 */
+.dialogue.sequence .turn { grid-area: 1 / 1 }
+.dialogue .turn[inert] { visibility: hidden }
+.dialogue .turn > img {
+  width: 100%;
+  height: auto;
+  margin-top: -12px;
+  filter: drop-shadow(0 0 10px #c5bcff38);
+  mask-image: linear-gradient(black 80%, #0009 92%, transparent);
+}
+.dialogue .speech {
+  padding: 1.25rem 0 1rem;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px #040720;
+}
+.dialogue.sequence .speech { padding-bottom: 3.25rem }
+.dialogue .speech > strong {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  margin: 0 2rem .5em .5em;
+  font-size: 1.2em;
+  font-weight: 400;
+  letter-spacing: .18em;
+  color: var(--gold);
+}
+.dialogue .speech > strong::before {
+  content: "";
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  background: url(/dialogue/moon.svg) center / contain no-repeat;
+}
+.dialogue .speech > strong::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #d2bd91a8, transparent);
+}
+.prose .speech p {
+  color: #eff2fe;
+  max-inline-size: 22.5em;
+  font-size: 1.14em;
+  line-height: 1.92;
+  letter-spacing: .055em;
+  padding: 0 0 0 1em;
+  text-indent: -1em;
+  text-wrap: balance;
+}
+.prose .speech p + p { margin-top: .5em }
+.dialogue-controls {
+  position: absolute;
+  bottom: .35rem;
+  right: 4%;
+  display: flex;
+  align-items: center;
+  gap: 1.5em;
+  color: #c1c1dc;
+  font-size: .91em;
+  text-shadow: 0 1px 4px #060d22;
+}
+.dialogue-controls button { min-height: 44px; letter-spacing: .08em }
+.dialogue-controls .advance { color: var(--gold) }
+.dialogue-controls button:disabled { opacity: .48; text-shadow: none; cursor: default }
+.dialogue-controls .counter { font: italic .9rem Georgia, serif; letter-spacing: .12em }
+@media (max-width: 600px) {
+  .dialogue .turn { padding-inline: 0 2%; grid-template-columns: 33% minmax(0, 1fr) }
+  .dialogue .turn > img { margin-top: -6px }
+  .dialogue .speech { padding-top: .6rem }
+  .dialogue .speech > strong { font-size: 1.05em; gap: .4em; letter-spacing: .08em }
+  .prose .speech p { font-size: 1.05em; line-height: 1.75; letter-spacing: normal }
+  .prose .xiaoming[open] summary { top: 0; right: 0 }
+  .dialogue-controls { bottom: .15rem; gap: 1.2em }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialogue .turn:not([inert]) { animation: dialogue-in .22s ease-out }
+  @keyframes dialogue-in { from { opacity: .3 } }
+}
 @media (min-width: 78rem) {
   .prose .annotated {
     display: grid;
