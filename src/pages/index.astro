@@ -1,22 +1,48 @@
 ---
 import Page from '../layouts/Page.astro';
-import { coast, greetings, sections } from '../data/site';
+import { greetings, sections } from '../data/site';
+import { scenes } from '../data/scenes';
+import '../styles/home.css';
+
+const scene = scenes['coast.title'];
 ---
-<Page>
-  <main class="coast" style={{backgroundImage: 'url('+coast+')'}}>
-    <section id="title">
-      <small>YOIZUKI OBSERVATORY</small>
-      <h1>宵月观测所</h1>
-      <a id="start" href="/academic/">▷　START</a>
+<Page home>
+  <main class="coast">
+    <div class="panorama">
+      <img src={scene.src} alt={scene.alt} fetchpriority="high" />
+    </div>
+    <section id="title" aria-labelledby="site-name">
+      <h1 id="site-name">宵月观测所</h1>
+      <div class="roman" lang="en">YOIZUKI OBSERVATORY</div>
+      <a id="start" href="/academic/" lang="en">
+        <svg aria-hidden="true" width="14" height="18" viewBox="0 0 14 18">
+          <path d="M2 2 12 9 2 16Z" stroke="currentColor" stroke-width="1.3" fill="none"/>
+        </svg>
+        START
+      </a>
     </section>
     <section id="welcome" hidden aria-label="欢迎对白">
-      <strong>✧　宵月宵明</strong>
+      <div class="speaker">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="currentColor">
+          <path d="M17 2a11 11 0 1 0 7 14A10 10 0 0 1 17 2Z"/>
+          <path d="m19 5 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+        </svg>
+        宵月宵明
+      </div>
       <p id="line" tabindex="-1" data-lines={JSON.stringify(greetings)}></p>
-      <button id="skip">跳过</button><button id="next">继续　▷</button>
+      <div class="actions">
+        <button id="skip">跳过 <span aria-hidden="true">»</span></button>
+        <button id="next">继续 <span aria-hidden="true">▷</span></button>
+      </div>
     </section>
     <section id="menu" hidden aria-label="板块选择">
-      {sections.map((s,i) => <a href={'/'+s.id+'/'}><small>0{i+1}</small>{s.name}</a>)}
-      <a href="/about/">关于本站</a><button id="back">返回标题</button>
+      {sections.map((s,i) => <a class="choice" href={'/'+s.id+'/'}>
+        <span aria-hidden="true">0{i+1}</span>{s.name}
+      </a>)}
+      <div class="aux">
+        <a href="/about/">关于本站</a>
+        <button id="back">返回标题</button>
+      </div>
     </section>
   </main>
 </Page>
@@ -26,17 +52,37 @@ import { coast, greetings, sections } from '../data/site';
   const menu = document.querySelector<HTMLElement>('#menu')!;
   const line = document.querySelector<HTMLElement>('#line')!;
   const lines: string[] = JSON.parse(line.dataset.lines!);
+
   function show(panel: HTMLElement) {
     for (const item of [title, welcome, menu]) item.hidden = item !== panel;
     panel.querySelector<HTMLElement>('a, [tabindex]')?.focus();
   }
-  document.querySelector('#start')!.addEventListener('click', event => {
+
+  // 只保留标题或菜单作为返回位置，欢迎对白不占用浏览器历史记录。
+  function selectHome(panel: HTMLElement) {
+    const url = new URL(location.href);
+    url.hash = panel === menu ? 'menu' : '';
+    history.replaceState(history.state, '', url);
+    show(panel);
+  }
+
+  if (location.hash === '#menu') show(menu);
+  window.addEventListener('hashchange', () => show(location.hash === '#menu' ? menu : title));
+
+  const start = document.querySelector<HTMLAnchorElement>('#start')!;
+  start.addEventListener('click', event => {
     event.preventDefault();
     line.textContent = lines[Math.floor(Math.random() * lines.length)];
     show(welcome);
   });
   for (const button of welcome.querySelectorAll('button')) {
-    button.addEventListener('click', () => show(menu));
+    button.addEventListener('click', () => selectHome(menu));
   }
-  document.querySelector('#back')!.addEventListener('click', () => show(title));
+  line.addEventListener('keydown', event => {
+    if (!event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      selectHome(menu);
+    }
+  });
+  document.querySelector('#back')!.addEventListener('click', () => selectHome(title));
 </script>

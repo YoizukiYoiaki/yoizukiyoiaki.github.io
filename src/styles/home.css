@@ -1,0 +1,173 @@
+body.home {
+  --silver: #e0edff;
+  --gold: #ffe6ae;
+  background: #040c20;
+  color: #f5f9ff;
+  font-family: "Songti SC", "Source Han Serif SC", SimSun, serif;
+}
+.home header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  border: none;
+  justify-content: flex-end;
+  padding: 2.6vh 4vw 6vh;
+  background: linear-gradient(#02071cbf, transparent);
+  pointer-events: none;
+}
+.home nav {
+  pointer-events: auto;
+  gap: clamp(1rem, 2.6vw, 3rem);
+  text-shadow: 0 1px 5px #000;
+}
+.home nav a { padding: .55rem 0; border-bottom: 1px solid transparent }
+.home nav a:hover { border-color: currentColor }
+.home :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+
+.coast {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  align-items: center;
+  text-shadow: 0 2px 8px #02071c, 0 0 30px #061537;
+}
+.panorama, .panorama::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.panorama img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 16% }
+.panorama::after {
+  content: "";
+  z-index: 0;
+  background: radial-gradient(ellipse 24% 45% at 16% 47%, #020d2959, transparent);
+}
+.coast section {
+  grid-area: 1 / 1;
+  justify-self: center;
+  transition: opacity .35s, display .35s allow-discrete;
+}
+.coast [hidden] { opacity: 0; pointer-events: none }
+@starting-style { .coast section:not([hidden]) { opacity: 0 } }
+
+#title { text-align: center; margin-bottom: 22svh }
+#title h1 {
+  font-size: clamp(2rem, 4.95vw, 6.25rem);
+  margin: 0 -.16em 0 0;
+  letter-spacing: .16em;
+  text-shadow: 0 0 22px #9bcaff80, 0 2px 10px #02071c;
+}
+.roman {
+  font: clamp(.65rem, 1vw, 1.2rem)/2 Georgia, serif;
+  color: var(--silver);
+  letter-spacing: .36em;
+  margin-right: -.36em;
+}
+#start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: clamp(2rem, 6vh, 6rem);
+  width: clamp(13rem, 18vw, 22rem);
+  padding: 1rem 0;
+  color: var(--gold);
+  font: clamp(1rem, 1.4vw, 1.6rem)/1.4 Georgia, serif;
+  letter-spacing: .3em;
+  background: linear-gradient(90deg, transparent, #0d203e88, transparent);
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent, currentColor, transparent) 1;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+@keyframes breathe { 50% { text-shadow: 0 0 15px #ffe5a6; color: #fff9e9 } }
+#start:is(:hover, :focus-visible) { animation: none; background-color: #aecaff20; color: white }
+
+#menu { width: clamp(13rem, 21vw, 26rem); margin: 0 4vw 6svh 0 }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  min-height: 44px;
+  font-size: clamp(1.3rem, 2vw, 2.4rem);
+  letter-spacing: .23em;
+  padding: .42em .65em;
+  border-bottom: 1px solid;
+  border-image: linear-gradient(90deg, #c8dbff75, transparent) 1;
+}
+.choice span { color: var(--gold); font: .52em Georgia, serif; letter-spacing: .12em }
+.choice:is(:hover, :focus-visible) { background: linear-gradient(90deg, #b4d5ff25, transparent) }
+.aux, .actions { display: flex; align-items: center; color: var(--silver); letter-spacing: .1em }
+.aux { margin-top: 1rem; justify-content: space-around; font-size: clamp(.94rem, 1.1vw, 1.25rem) }
+.aux::before { content: "✦"; order: 1; color: var(--gold); font-size: .7em }
+.aux button { order: 2 }
+.aux a, .coast button { padding: .5rem; letter-spacing: inherit; min-height: 44px }
+
+#welcome {
+  grid-column: 1 / -1;
+  align-self: end;
+  width: 100%;
+  padding: 10vh 12vw 4vh;
+  background: linear-gradient(transparent, #030b21de 35%, #030a1bf7);
+}
+.speaker {
+  display: flex;
+  align-items: center;
+  gap: .85em;
+  color: var(--gold);
+  font-size: clamp(1.15rem, 1.55vw, 2rem);
+  letter-spacing: .18em;
+}
+.speaker::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #ffedbd94, transparent) }
+#line {
+  font-size: clamp(1.12rem, 1.65vw, 2.2rem);
+  letter-spacing: .07em;
+  margin: .7em 0;
+  outline: none;
+}
+.actions { justify-content: flex-end; gap: 2rem; font-size: clamp(1rem, 1.18vw, 1.4rem) }
+.actions span { color: var(--gold); margin-left: .35em }
+
+@media (min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2) and (min-width: 621px) {
+  .panorama { max-height: 66.66vw }
+  .panorama::after { background: linear-gradient(transparent 80%, #040c20) }
+  #title { margin-bottom: 30svh }
+  #menu { margin-bottom: 15svh }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .home header { padding-block: 0 1rem }
+  #menu { margin: 3rem 0 .5rem }
+  .choice { padding-block: .1rem; line-height: 1.4 }
+  .aux { margin-top: 0 }
+  #welcome { padding: 3rem 7vw .5rem }
+  #line { margin: .2em 0; line-height: 1.5 }
+}
+@media (max-aspect-ratio: 11/10), (max-width: 620px) {
+  body.home { display: flex; flex-direction: column }
+  .home header { position: relative; padding: .35rem .7rem; justify-content: center }
+  .home nav { justify-content: center; gap: 0 1rem; font-size: .82rem; letter-spacing: 0 }
+  .coast {
+    min-height: 0; flex: 1;
+    grid-template-columns: 100%;
+    grid-template-rows: auto 1fr;
+    background: radial-gradient(ellipse at 50% 30%, #18325a, transparent 74%);
+  }
+  .panorama { position: relative; aspect-ratio: 16/9; width: 100% }
+
+  .panorama::after { background: linear-gradient(transparent 76%, #112547) }
+  :is(#title, #welcome, #menu) { grid-row: 2; margin: 1.5rem 0 }
+  #title h1 { font-size: clamp(2rem, 10vw, 4rem) }
+  .roman { font-size: clamp(.64rem, 2.2vw, .9rem) }
+  #welcome { align-self: center; padding: 1rem 7vw; background: none }
+  .choice { padding-block: .25em }
+}
+@media (max-width: 370px) {
+  .home nav { gap: 0 .48rem; font-size: .75rem }
+  :is(#title, #welcome, #menu) { margin: .35rem 0 }
+  .aux { margin-top: .25rem }
+  .choice { line-height: 1.5 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *, .coast section, #start { animation: none; transition: none }
+}

@@ -4,7 +4,6 @@ export const sections = [
   { id: 'miscellany', name: '杂学研究' },
   { id: 'gallery', name: '宵明画廊' }
 ] as const;
-export const coast = '/sky.svg';
 export const greetings = [
   '欢迎来到宵月观测所。今天想看些什么？',
   '这里是宵月观测所。至于具体的地理位置……我也不太清楚。',

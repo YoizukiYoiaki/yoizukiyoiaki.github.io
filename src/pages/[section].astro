@@ -20,6 +20,6 @@ const {title, posts} = Astro.props;
         <a class="row" href={'/posts/'+data.slug+'/'}>
           <time>{data.date.toISOString().slice(0,10)}</time>{data.title}
         </a>) : <p>{Astro.params.section === 'gallery' ? '宵月宵明，观测所管理员。画廊尚未收录插画。' : '暂未收录作品。'}</p>}
-    <a class="return" href="/">←　返回海岸</a>
+    <a class="return" href="/#menu">←　返回四区菜单</a>
   </main>
 </Page>
