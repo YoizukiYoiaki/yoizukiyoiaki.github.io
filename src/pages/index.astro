@@ -47,6 +47,11 @@ const scene = scenes['coast.title'];
   </main>
 </Page>
 <script>
+  // 仅首页入口要求重新抽取，包括在新标签页打开的链接。
+  for (const entry of document.querySelectorAll<HTMLAnchorElement>('a[href="/academic/"]')) {
+    entry.search = '?study=random';
+  }
+
   const title = document.querySelector<HTMLElement>('#title')!;
   const welcome = document.querySelector<HTMLElement>('#welcome')!;
   const menu = document.querySelector<HTMLElement>('#menu')!;

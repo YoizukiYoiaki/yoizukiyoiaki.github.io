@@ -27,3 +27,15 @@ const {title,date} = post.data;
       <a class="return" href={'/'+s.id+'/'}>←　{ s.name }</a>)}
   </main>
 </Page>
+<script>
+  // 将临时参数转存到当前历史项，刷新后仍能返回原书房，地址栏保留正文直链。
+  const url = new URL(location.href);
+  const study = url.searchParams.get('study') ?? history.state?.study;
+  if (study && study !== 'random') {
+    url.searchParams.delete('study');
+    history.replaceState({ ...history.state, study }, '', url);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/academic/"]')) {
+      link.search = new URLSearchParams({ study }).toString();
+    }
+  }
+</script>

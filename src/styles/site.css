@@ -5,6 +5,7 @@ button { font:inherit; border:0; background:none; padding:.5em }
 a:hover,button:hover,a:focus-visible,button:focus-visible { color:#ffebbf; text-shadow:0 0 14px #ffde98aa }
 header,nav { display:flex; align-items:center; justify-content:space-between; gap:1.8rem; flex-wrap:wrap }
 header { padding:1.6rem 5vw; font:14px/2 system-ui; letter-spacing:.08em; border-bottom:1px solid #b3d0ff26 }
+header [aria-current="page"] { color:#ffe6ae; text-decoration:underline; text-underline-offset:.55em }
 small,time,.return { color:#c1d7fa; font:12px/2 system-ui; letter-spacing:.25em }
 h1 { font-weight:400; line-height:1.45 }
 .paper { max-width:48rem; margin:auto; padding:8vh 1.5rem }
