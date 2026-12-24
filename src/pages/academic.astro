@@ -3,13 +3,12 @@ import { getCollection } from 'astro:content';
 import Page from '../layouts/Page.astro';
 import { studyScenes } from '../data/scenes';
 import { sections } from '../data/site';
+import { subjectLabel } from '../data/subjects';
 
 const title = sections.find(s => s.id === 'academic')!.name;
 const scene = studyScenes.writing;
 const notes = (await getCollection('posts', ({data}) => data.sections.includes('academic')))
   .sort((a, b) => +b.data.date - +a.data.date);
-const labels: Record<string, string> = { mathematics: '数学', physics: '物理', astronomy: '天文' };
-const label = (id: string) => Object.hasOwn(labels, id) ? labels[id] : id;
 const subjects = [...new Set(notes.flatMap(({data}) => data.subjects))];
 ---
 <Page title={title}>
@@ -41,7 +40,7 @@ const subjects = [...new Set(notes.flatMap(({data}) => data.subjects))];
         <div class="index-bar">
           <div id="subjects" role="group" aria-label="按学科筛选" hidden>
             <button data-subject="">全部</button>
-            {subjects.map(id => <button data-subject={id}>{label(id)}</button>)}
+              {subjects.map(id => <button data-subject={id}>{subjectLabel(id)}</button>)}
           </div>
           <span role="status">共 {notes.length} 篇</span>
         </div>
@@ -55,7 +54,7 @@ const subjects = [...new Set(notes.flatMap(({data}) => data.subjects))];
                     <time datetime={date}>{date}</time>
                     <h2>{data.title}</h2>
                     <div class="meta">
-                      {data.subjects.map(id => <span>{label(id)}</span>)}
+                      {data.subjects.map(id => <span>{subjectLabel(id)}</span>)}
                       {data.tags.map(tag => <span class="tag">#{tag}</span>)}
                     </div>
                   </div>

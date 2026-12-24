@@ -1,6 +1,8 @@
 # 宵月观测所
 
-Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。日常双击 start-astro.cmd 或执行 npm.cmd run dev，在 http://localhost:4321/ 预览。Ctrl+C 停止。
+Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-astro.cmd，在 http://localhost:4321/ 预览。再次双击会复用本项目已有的开发服务。也可以用 npm.cmd run dev 前台运行，Ctrl+C 停止。
+
+开发服务固定使用 4321 端口，启动时重建 Astro 内容缓存。修改 astro.config.mjs 或 scripts/remark-notes.mjs 后会自动重启并重新解析 Markdown。若该端口被其他服务占用，请先确认端口归属。普通文章编辑仍使用热更新。
 
 - npm.cmd run check 检查类型，npm.cmd run build 生成 dist，npm.cmd run preview 预览构建结果。
 - 首页使用 public/coast.webp，场景路径与图片说明见 src/data/scenes.ts 的 coast.title。替换同名横幅图即可更新三个状态，建议保持 16∶9，检查新月、书房灯光和人物面部的位置。欢迎语和四区名称见 src/data/site.ts。首页布局与交互见 src/pages/index.astro，样式见 src/styles/home.css。
@@ -9,3 +11,20 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。日常双击 start-astro.c
 - 从首页进入学术区时，按 src/data/scenes.ts 的 studyScenes 等概率抽取一张图，允许连续重复。可直接打开 /academic/?study=reading 预览窗边读书，另有 empty（无人）、writing（回眸）、sleeping（熟睡）。直接打开 /academic/ 默认显示回眸。
 - 目录可独立滚动，右下角眼睛按钮可隐藏或显示界面，按 Esc 也可恢复。正文将书房参数转存到浏览器当前历史项，地址栏恢复正文直链。刷新、后退和从正文返回学术区均保留本次书房。禁用 JavaScript 时使用固定的回眸图。
 - 示例笔记仅用于测试。文学和画廊目录暂为空。没有配置远程仓库或自动部署。私人资料、原始 CG 和未发表稿件留在仓库外。
+- 06.3 学术正文见 src/components/AcademicReader.astro 和 src/styles/reader.css。sections 包含 academic 的文章共用阅读界面。二、三级标题合计至少两个时显示折叠目录。字号仅在当前页面生效，独立长公式可以横向滚动。
+
+## 学术笔记中的注释
+
+旁注紧接对应段落，前后空一行。宽屏默认在右侧展开，窄屏在段后折叠。宵明的吐槽默认折叠。脚注用 Markdown 自动编号，点击编号查看文末内容，点击 ↩ 返回引用处。纯文字脚注可悬停预览，按 Esc 收起。
+
+```markdown
+正文中的一句话。[^distance]
+
+> [!旁注]
+> 补充当时的思路。可以使用 *强调*、链接和行内公式。
+
+> [!宵明]
+> 「这里是宵明的台词。」
+
+[^distance]: 这里写估算条件或资料出处。
+```

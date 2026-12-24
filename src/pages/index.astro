@@ -5,6 +5,7 @@ import { scenes } from '../data/scenes';
 import '../styles/home.css';
 
 const scene = scenes['coast.title'];
+if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
 ---
 <Page home>
   <main class="coast">
