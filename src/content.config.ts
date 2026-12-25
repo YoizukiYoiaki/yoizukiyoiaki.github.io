@@ -29,4 +29,29 @@ const afterwords = defineCollection({
   schema: z.object({ sample: z.boolean().default(false) })
 });
 
-export const collections = { posts, afterwords };
+const seriesUid = z.string().regex(/^series-[0-9]+$/);
+const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+const series = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/series' }),
+  schema: z.object({
+    uid: seriesUid,
+    slug,
+    title: z.string().min(1),
+    titleBreak: z.number().int().positive().optional(),
+    author: z.string().min(1),
+    genre: z.literal('小说'),
+    form: z.string().min(1),
+    status: z.enum(['连载中', '暂停更新', '已完结'])
+  })
+});
+const chapters = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/chapters' }),
+  schema: z.object({
+    seriesUid,
+    slug,
+    order: z.number().int(),
+    title: z.string().min(1)
+  })
+});
+
+export const collections = { posts, afterwords, series, chapters };

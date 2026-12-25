@@ -1,0 +1,47 @@
+---
+import Page from '../../../layouts/Page.astro';
+import LibraryScene from '../../../components/LibraryScene.astro';
+import WorkTitle from '../../../components/WorkTitle.astro';
+import { getSeries } from '../../../data/series';
+
+export async function getStaticPaths() {
+  return (await getSeries()).map(({data, chapters}) => ({
+    params: { series: data.slug },
+    props: { data, chapters: chapters.map(({entry, href}) => ({ title: entry.data.title, href })) }
+  }));
+}
+const {data, chapters} = Astro.props;
+---
+<Page title={data.title}>
+  <LibraryScene>
+    <a class="back" href="/literature/">←　返回藏书目录</a>
+    <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>
+    <p>{data.author} 著　·　{data.form}　·　{data.status}</p>
+    <section aria-label="章节目录">
+      <div class="shelves"><strong>章节目录</strong><span role="status">共 {chapters.length} 章</span></div>
+      <ul>
+        {chapters.map(({title, href}, i) => (
+          <li><a class="book" href={href}>
+            <i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i>
+            <span>{title}</span><span aria-hidden="true">→</span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  </LibraryScene>
+</Page>
+<style>
+  .back { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; letter-spacing: .1em }
+  :global(.library) h1 { font-size: clamp(1.6rem, 2.65vw, 3rem); letter-spacing: .08em; line-height: 1.5; margin-top: 1.2rem }
+  p { margin: .6rem 0 2rem; font-size: .92rem; color: var(--gold) }
+  strong { font-weight: 400; letter-spacing: .15em; padding: .4rem 0 }
+  @media (max-aspect-ratio: 1/1), (max-width: 660px) {
+    :global(#catalogue):has(.back) { display: flex; flex-direction: column }
+    .back { order: 1; align-self: flex-start; margin-top: .5rem }
+  }
+  @media (max-height: 700px), (max-width: 660px) {
+    :global(.library) h1 { margin-top: .2rem }
+    p { margin: .25rem 0 .6rem }
+    :global(.library) .book { padding-block: .4rem }
+  }
+</style>

@@ -10,7 +10,7 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-as
 - 学术目录见 src/pages/academic.astro。文章的 sections 包含 academic 即可收录。subjects 可填 [mathematics, physics, astronomy] 中的一项或多项，也可使用其他学科名。未填学科的文章仍在「全部」里。tags 用于显示关键词。按日期倒序排列，跨学科笔记共用一条正文链接。
 - 从首页进入学术区时，按 src/data/scenes.ts 的 studyScenes 等概率抽取一张图，允许连续重复。可直接打开 /academic/?study=reading 预览窗边读书，另有 empty（无人）、writing（回眸）、sleeping（熟睡）。直接打开 /academic/ 默认显示回眸。
 - 目录可独立滚动，右下角眼睛按钮可隐藏或显示界面，按 Esc 也可恢复。正文将书房参数转存到浏览器当前历史项，地址栏恢复正文直链。刷新、后退和从正文返回学术区均保留本次书房。禁用 JavaScript 时使用固定的回眸图。
-- 示例笔记仅用于测试。文学和画廊目录暂为空。没有配置远程仓库或自动部署。私人资料、原始 CG 和未发表稿件留在仓库外。
+- 示例笔记仅用于测试。画廊目录暂为空。没有配置远程仓库或自动部署。私人资料、原始 CG 和未发表稿件留在仓库外。
 - 06.3 学术正文见 src/components/AcademicReader.astro 和 src/styles/reader.css。sections 包含 academic 的文章共用阅读界面。二、三级标题合计至少两个时显示折叠目录。字号仅在当前页面生效，独立长公式可以横向滚动。
 
 ## 学术笔记中的注释
@@ -66,6 +66,21 @@ painting: /library/works/example.webp
 ```
 
 画作路径从 `public` 下开始，文件名使用英文、数字、连字符或下划线。画框内沿约为 305 × 166，图片等比居中裁切。未配置画作或图片加载失败时显示夏日海崖。有画作时点击书名固定画作，再次点击取消，点击「阅读」打开正文。没有专属画作时直接点击书名阅读。
+
+### 连载投稿
+
+作品信息见 `src/content/series/denpa.md`。每章独立存放在 `src/content/chapters/denpa/`，通过 `seriesUid` 关联作品。下一章可新建 `chapter-03.md`，开头填写
+
+```yaml
+---
+seriesUid: series-000001
+slug: chapter-03
+order: 30
+title: 第三章
+---
+```
+
+正文直接写在第二条横线下面。目录按 `order` 升序排列，章数和上下章链接自动更新。每部作品内的章节顺序和网址标识都不能重复。调整排序只改 `order`，保留 `slug` 可维持原链接。放入这两个内容目录的稿件都会进入构建。
 
 ### 小说排版
 

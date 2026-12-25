@@ -1,0 +1,24 @@
+---
+import { render } from 'astro:content';
+import { getSeries } from '../../../data/series';
+import Page from '../../../layouts/Page.astro';
+import LiteraryReader from '../../../components/LiteraryReader.astro';
+import 'katex/dist/katex.min.css';
+
+export async function getStaticPaths() {
+  return (await getSeries()).flatMap(({ data, href, chapters }) =>
+    chapters.map(({ entry }, i) => ({
+      params: { series: data.slug, chapter: entry.data.slug },
+      props: {
+        data, entry,
+        chapter: { title: entry.data.title, directory: href, previous: chapters[i-1]?.href, next: chapters[i+1]?.href }
+      }
+    }))
+  );
+}
+const { data, entry, chapter } = Astro.props;
+const { Content } = await render(entry);
+---
+<Page title={chapter.title + ' · ' + data.title}>
+  <LiteraryReader data={data} chapter={chapter}><Content /></LiteraryReader>
+</Page>

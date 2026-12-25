@@ -1,24 +1,23 @@
 ---
 import { getCollection } from 'astro:content';
 import Page from '../layouts/Page.astro';
-import CatalogueToggle from '../components/CatalogueToggle.astro';
+import LibraryScene from '../components/LibraryScene.astro';
 import WorkTitle from '../components/WorkTitle.astro';
 import { literaryGenres } from '../data/site';
-import '../styles/library.css';
+import { getSeries } from '../data/series';
 
 const posts = (await getCollection('posts', ({ data }) => data.sections.includes('literature')))
   .sort((a, b) => +b.data.date - +a.data.date);
-const genres = literaryGenres.filter(genre => posts.some(({data}) => data.genre === genre));
+const books = [
+  ...(await getSeries()).map(({data, href, chapters}) => ({
+    ...data, href, painting: undefined, count: chapters.length
+  })),
+  ...posts.map(({data}) => ({ ...data, href: '/posts/' + data.slug + '/', count: 0 }))
+];
+const genres = literaryGenres.filter(genre => books.some(book => book.genre === genre));
 ---
 <Page title="文学创作">
-  <main class="library">
-    <div class="interior">
-      <img src="/library/room.webp" alt="住宅地下的藏书室，壁炉旁的墙上挂着一幅画。" fetchpriority="high" />
-      <div class="canvas">
-        <img src="/library/summer.webp" alt="夏日白昼的海崖观星台" />
-      </div>
-    </div>
-    <div id="catalogue">
+  <LibraryScene>
       <h1>文学创作</h1>
       <small lang="en">PRIVATE LIBRARY</small>
       <section aria-label="藏书目录">
@@ -27,33 +26,31 @@ const genres = literaryGenres.filter(genre => posts.some(({data}) => data.genre 
             <button data-genre="">全部</button>
             {genres.map(genre => <button data-genre={genre}>{genre}</button>)}
           </div>
-          <span role="status">共 <b>{posts.length}</b> 部</span>
+          <span role="status">共 <b>{books.length}</b> 部</span>
         </div>
         <ul>
-          {posts.map(({ data: { title, titleBreak, genre, painting, slug, form, status } }, i) => {
+          {books.map(({ title, titleBreak, genre, painting, href, form, status, count }, i) => {
             const Entry = painting ? "button" : "a";
             return (
               <li data-kind={genre}>
                 <Entry class="book" data-painting={painting} data-title={title}
-                  href={painting ? undefined : '/posts/' + slug + '/'} aria-pressed={painting ? "false" : undefined}>
+                  href={painting ? undefined : href} aria-pressed={painting ? "false" : undefined}>
                   <i aria-hidden="true">{String(i + 1).padStart(2,'0')}</i>
                   <span>
                     <WorkTitle title={title} titleBreak={titleBreak} />
-                    <em>{[form || genre, status].filter(Boolean).join('　·　')}</em>
+                    <em>{[form || genre, status, count ? count + ' 章' : ''].filter(Boolean).join('　·　')}</em>
                   </span>
                   {!painting && <span aria-hidden="true">→</span>}
                 </Entry>
-                {painting && <a class="read" href={'/posts/' + slug + '/'} aria-label={'阅读《' + title + '》'}>阅读 →</a>}
+                {painting && <a class="read" href={href} aria-label={'阅读《' + title + '》'}>阅读 →</a>}
               </li>
             );
           })}
         </ul>
-        {!posts.length && <p>暂未收录作品。</p>}
+        {!books.length && <p>暂未收录作品。</p>}
       </section>
       <a class="leave" href="/#menu">←　返回四区菜单</a>
-    </div>
-    <CatalogueToggle />
-  </main>
+  </LibraryScene>
 </Page>
 
 <script>
