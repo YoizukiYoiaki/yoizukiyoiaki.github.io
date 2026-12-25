@@ -2,7 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Page from '../../layouts/Page.astro';
 import AcademicReader from '../../components/AcademicReader.astro';
-import WorkTitle from '../../components/WorkTitle.astro';
+import LiteraryReader from '../../components/LiteraryReader.astro';
 import { sections } from '../../data/site';
 import 'katex/dist/katex.min.css';
 export async function getStaticPaths() {
@@ -24,20 +24,7 @@ const {title,date} = post.data;
   {post.data.sections.includes('academic') ? (
     <AcademicReader data={post.data} headings={headings}><Content /></AcademicReader>
   ) : post.data.sections.includes('literature') ? (
-    <main class="fiction">
-      <a href="/literature/">←　返回藏书室</a>
-      <article>
-        <div class="edition">{[post.data.form || post.data.genre, post.data.status].filter(Boolean).join('　·　')}</div>
-        <h1><WorkTitle title={title} titleBreak={post.data.titleBreak} /></h1>
-        {post.data.author && <div class="byline">{post.data.author}　著</div>}
-        <div class="story"><Content /></div>
-        {post.data.colophon && <p class="colophon">{post.data.colophon}</p>}
-      </article>
-      <footer>
-        <a href="/literature/">←　返回藏书室</a>
-        <a href="#top">回到顶部 ↑</a>
-      </footer>
-    </main>
+    <LiteraryReader data={post.data}><Content /></LiteraryReader>
   ) : <main class="paper">
     <time>{date.toISOString().slice(0,10)}</time>
     <h1>{title}</h1>
@@ -46,28 +33,6 @@ const {title,date} = post.data;
       <a class="return" href={'/'+s.id+'/'}>←　{ s.name }</a>)}
   </main>}
 </Page>
-<style>
-  :global(body:has(.fiction)) {
-    background: radial-gradient(ellipse 60rem 32rem at 35% 0%, #35212c, transparent), #160f16;
-    color: #f2e6d9;
-  }
-  .fiction { width: min(38em, 88%); margin: auto; padding: 1.5rem 0 4rem }
-  .fiction a, .edition, .byline, .colophon { font-size: .95rem; color: #e1c8af; letter-spacing: .1em }
-  .fiction a { display: inline-flex; align-items: center; min-height: 44px }
-  .edition { margin-top: 2rem; color: #ffda9c; letter-spacing: .2em }
-  .fiction h1 { margin: .65rem 0; font-size: clamp(1.65rem, 4vw, 2.3rem) }
-  .story {
-    margin-top: 2rem;
-    padding-top: 1.4rem;
-    border-top: 1px solid #efcfa943;
-    font-size: clamp(1.08rem, 1rem + .25vw, 1.22rem);
-    line-height: 2;
-    line-break: strict;
-  }
-  .story :global(p) { margin: .55em 0; text-indent: 2em }
-  .colophon { text-align: right; margin: 2em 0 }
-  footer { display: flex; justify-content: space-between; border-top: 1px solid #efcfa943; padding-top: 1rem }
-</style>
 <script>
   // 将临时参数转存到当前历史项，刷新后仍能返回原书房，地址栏保留正文直链。
   const url = new URL(location.href);

@@ -1,0 +1,99 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import WorkTitle from './WorkTitle.astro';
+
+interface Props { data: CollectionEntry<'posts'>['data'] }
+const { data } = Astro.props;
+---
+<main class="fiction" data-genre={data.genre}>
+  <a href="/literature/">←　返回藏书室</a>
+  <article>
+    <div class="frontispiece">
+      <svg aria-hidden="true" viewBox="0 0 40 40" width="32" height="32" fill="currentColor">
+        <path d="M23 3A17 17 0 1 0 36 28A16 16 0 0 1 23 3Z"/>
+        <path d="M29 7Q29 14 35 15Q29 16 29 23Q28 16 23 15Q28 14 29 7Z"/>
+      </svg>
+      <div class="edition">{[data.form || data.genre, data.status].filter(Boolean).join('　·　')}</div>
+      <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>
+      {data.author && <div class="byline">{data.author}　著</div>}
+      <div class="rule" aria-hidden="true">✦</div>
+    </div>
+    <div class="story"><slot /></div>
+    {data.colophon && <p class="colophon">{data.colophon}</p>}
+  </article>
+  <footer>
+    <a href="/literature/">←　返回藏书室</a>
+    <a href="#top">回到顶部 ↑</a>
+  </footer>
+</main>
+
+<style>
+  :global(body:has(.fiction)) {
+    --paper: #160f16;
+    --glow: #35212c;
+    --ink: #f2e6d9;
+    --secondary: #e1c8af;
+    --accent: #ffda9c;
+    background: radial-gradient(ellipse 60rem 32rem at 50% 0%, var(--glow), transparent), var(--paper);
+    color: var(--ink);
+  }
+  .fiction { width: min(38em, 88%); margin: auto; padding: clamp(.5rem, 2vh, 1.5rem) 0 3rem }
+  a, .byline, .colophon {
+    font-size: .95rem;
+    color: var(--secondary);
+    letter-spacing: .1em;
+  }
+  a { display: inline-flex; align-items: center; min-height: 44px }
+  a:is(:hover,:focus-visible) { color: var(--accent) }
+  .frontispiece { text-align: center; padding: clamp(.45rem, 2.5vh, 2rem) 0 0 }
+  svg { display: block; margin: auto; color: var(--accent) }
+  .edition { margin-top: .7rem; color: var(--accent); font-size: .87rem; letter-spacing: .18em }
+  h1 { margin: .85rem 0; font-size: clamp(1.65rem, 4vw, 2.4rem); letter-spacing: .065em; line-height: 1.5 }
+  .byline { letter-spacing: .2em }
+  .rule {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    color: var(--accent);
+    font-size: .85rem;
+    margin: clamp(1.3rem, 4vh, 3rem) auto;
+  }
+  .rule::before, .rule::after {
+    content: "";
+    width: min(7rem, 22vw);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, currentColor);
+    opacity: .65;
+  }
+  .rule::after { transform: scaleX(-1) }
+  .story {
+    font-size: clamp(1.125rem, 1rem + .3vw, 1.25rem);
+    line-height: 1.9;
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+  .story > :global(p) { margin: .55em 0; text-indent: 2em }
+  .fiction[data-genre="小说"] .story > :global(p) { margin: 0 }
+  /* 小说中独立的 Markdown 分隔线表示停顿，随正文字号空出一行。 */
+  .fiction[data-genre="小说"] .story > :global(hr) {
+    height: 1lh;
+    border: none;
+    margin: 0;
+  }
+  .colophon { text-align: right; margin: 2em 0 }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+    border-top: 1px solid #efcfa943;
+    padding-top: 1rem;
+  }
+  @media (max-width: 600px) {
+    .frontispiece { padding-top: .35rem }
+    svg { width: 25px; height: 25px }
+    .edition { margin-top: .4rem }
+    h1 { margin-block: .55rem }
+    .rule { margin-block: 1.2rem }
+  }
+</style>
