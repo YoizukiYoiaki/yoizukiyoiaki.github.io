@@ -11,7 +11,10 @@ export async function getStaticPaths() {
       params: { series: data.slug, chapter: entry.data.slug },
       props: {
         data, entry,
-        chapter: { title: entry.data.title, directory: href + '#chapters', previous: chapters[i-1]?.href, next: chapters[i+1]?.href }
+        chapter: {
+          seriesUid: data.uid, slug: entry.data.slug, title: entry.data.title,
+          directory: href + '#chapters', previous: chapters[i-1]?.href, next: chapters[i+1]?.href
+        }
       }
     }))
   );
@@ -22,3 +25,7 @@ const { Content } = await render(entry);
 <Page title={chapter.title + ' · ' + data.title}>
   <LiteraryReader data={data} chapter={chapter}><Content /></LiteraryReader>
 </Page>
+<script>
+  import { trackReading } from '../../../scripts/reading-progress';
+  trackReading(document.getElementById('story')!);
+</script>

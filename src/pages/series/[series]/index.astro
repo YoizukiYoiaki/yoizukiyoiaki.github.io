@@ -7,7 +7,7 @@ import { getSeries } from '../../../data/series';
 export async function getStaticPaths() {
   return (await getSeries()).map(({data, chapters}) => ({
     params: { series: data.slug },
-    props: { data, chapters: chapters.map(({entry, href}) => ({ title: entry.data.title, href })) }
+    props: { data, chapters: chapters.map(({entry, href}) => ({ slug: entry.data.slug, title: entry.data.title, href })) }
   }));
 }
 const {data, chapters} = Astro.props;
@@ -26,17 +26,17 @@ const {data, chapters} = Astro.props;
       ) : <span>章节目录</span>}
       <span class="total">共 {chapters.length} 章</span>
     </div>
-    <div class="panels">
+    <div class="panels" data-series={data.uid}>
       {data.epigraph && (
         <section role="tabpanel" id="intro-panel" aria-labelledby="intro-tab">
           <blockquote>「{data.epigraph}」</blockquote>
-          <a class="start" href={chapters[0].href}><span aria-hidden="true">▷</span>开始阅读</a>
+          <a class="start" id="begin" href={chapters[0].href}><span aria-hidden="true">▷</span>开始阅读</a>
         </section>
       )}
       <section id="list-panel" role={data.epigraph ? 'tabpanel' : undefined} aria-label="章节目录">
         <ul>
-          {chapters.map(({title, href}, i) => (
-            <li><a class="book" href={href}>
+          {chapters.map(({title, href, slug}, i) => (
+            <li><a class="book" href={href} data-chapter={slug}>
               {!/^第[一二三四五六七八九十百千万零〇两0-9]+章/.test(title) && <i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i>}
               <span>{title}</span><span aria-hidden="true">→</span>
             </a></li>
@@ -44,9 +44,44 @@ const {data, chapters} = Astro.props;
         </ul>
       </section>
     </div>
+    <div id="reading" hidden>
+      <a id="resume" class="start"><span aria-hidden="true">▷</span>继续阅读<em id="position"></em></a>
+      <div class="options">
+        <a href={chapters[0].href}>从头阅读</a>
+        <button type="button" id="clear-progress">清除进度</button>
+      </div>
+    </div>
   </LibraryScene>
 </Page>
 <script>
+  import { progressKey, readProgress } from '../../../scripts/reading-progress';
+  const progress = progressKey(document.querySelector<HTMLElement>('.panels')!.dataset.series!);
+  const reading = document.getElementById('reading')!;
+  const begin = document.getElementById('begin');
+  const resume = document.querySelector<HTMLAnchorElement>('#resume')!;
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.book[data-chapter]')];
+  if (begin) begin.after(reading);
+  else document.querySelector('#list-panel')!.prepend(reading);
+
+  function showProgress() {
+    const saved = readProgress(progress);
+    const link = links.find(link => link.dataset.chapter === saved?.chapter);
+    reading.hidden = !link;
+    if (begin) begin.hidden = !!link;
+    if (!link || !saved) return;
+    resume.href = link.href + '#resume';
+    const title = link.querySelector('span')!.textContent;
+    document.getElementById('position')!.textContent = title + ' · ' + saved.percent + '%';
+  }
+  document.getElementById('clear-progress')!.onclick = () => {
+    if (!confirm('清除这部作品在当前浏览器中的阅读进度？')) return;
+    try { localStorage.removeItem(progress); } catch { return; }
+    showProgress();
+    (begin ?? links[0]).focus();
+  };
+  showProgress();
+  window.addEventListener('pageshow', showProgress);
+  window.addEventListener('storage', showProgress);
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.library [role="tab"]'));
   const list = document.querySelector<HTMLUListElement>('#list-panel ul')!;
   const key = 'chapter-scroll:' + location.pathname;
@@ -100,8 +135,14 @@ const {data, chapters} = Astro.props;
   .shelves:has(#intro-tab[aria-selected="true"]) + .panels #list-panel,
   .shelves:has(#list-tab[aria-selected="true"]) + .panels #intro-panel { visibility: hidden; opacity: 0 }
   blockquote { margin: clamp(1rem, 3.2vh, 2rem) 0 1rem -.45em; font-size: clamp(1.15rem, 1.55vw, 1.6rem); letter-spacing: .09em }
-  .start { display: inline-flex; align-items: center; gap: .8rem; min-height: 44px; letter-spacing: .2em }
+  .start:not([hidden]) { display: inline-flex; align-items: center; gap: .8rem; min-height: 44px; letter-spacing: .2em }
   .start span { font-size: .8em }
+  #resume { display: flex; white-space: nowrap }
+  #position { font-size: .88rem; color: #e9cfb2; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis }
+  .options { display: flex; align-items: center; justify-content: space-between; padding-left: 1.7rem }
+  .options a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; letter-spacing: .14em }
+  #clear-progress { font-size: .8rem; letter-spacing: .08em; color: #d7bfad }
+  #clear-progress:hover { color: var(--gold) }
   #list-panel .book:not(:has(i)) { grid-template-columns: 1fr auto }
   @media (scripting: none) {
     [role="tablist"] { display: none }
@@ -122,5 +163,9 @@ const {data, chapters} = Astro.props;
     p { margin: .25rem 0 .6rem }
     blockquote { margin-block: .8rem .35rem }
     :global(.library) .book { padding-block: .4rem }
+  }
+  @media (max-height: 620px) and (max-width: 660px) {
+    :global(.library):has(#reading:not([hidden])) { padding-block: 35dvh 1dvh }
+    .back { margin-top: 0 }
   }
 </style>
