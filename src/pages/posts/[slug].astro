@@ -23,7 +23,7 @@ const {Content, headings} = await render(post);
 const {title,date} = post.data;
 ---
 <Page title={title}>
-  {post.data.sections.includes('academic') ? (
+  {post.data.sections.includes('academic') || (post.data.sections.includes('miscellany') && !post.data.sections.includes('literature')) ? (
     <AcademicReader data={post.data} headings={headings}><Content /></AcademicReader>
   ) : post.data.sections.includes('literature') ? (
     <LiteraryReader data={post.data} hasAfterword={hasAfterword}><Content /></LiteraryReader>
@@ -47,19 +47,20 @@ const {title,date} = post.data;
     const key = url.searchParams.get(param) ?? history.state?.[param];
     if (!key || !Object.hasOwn(scenes, key)) continue;
     url.searchParams.delete(param);
+    const rememberScene = () => history.replaceState({ ...history.state, [param]: key }, '', location.href);
     history.replaceState({ ...history.state, [param]: key }, '', url);
+    // 原生脚注和目录锚点会创建新历史项，刷新后也应保持阅读版式。
+    window.addEventListener('hashchange', rememberScene);
     const target = '/' + section + '/?' + new URLSearchParams({ [param]: key });
     for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href="/${section}/"]`)) {
       link.href = target;
     }
-    if (param === 'dome') {
+    if (param === 'dome' && document.querySelector('.reader[data-dome]')) {
       const back = document.querySelector<HTMLAnchorElement>('.reader-tools .return');
       if (back) {
         back.href = target;
         back.textContent = '←　返回天文台';
       }
-      const imprint = document.querySelector('.reader .imprint');
-      if (imprint) imprint.replaceChildren('杂学研究 ', Object.assign(document.createElement('span'), { lang: 'en', textContent: 'MISCELLANY' }));
     }
     break;
   }

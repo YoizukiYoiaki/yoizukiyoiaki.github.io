@@ -1,0 +1,109 @@
+/* 书房和天文台共用一份正文，只在天文台入口展示杂志刊头。 */
+.reader:not([data-dome]) :is(.feature-imprint, .feature-lead, .feature-sample),
+.reader[data-dome] :is(.imprint, .sample-suffix),
+body:has(.reader[data-dome]) > header { display: none }
+
+body:has(.reader[data-dome]) { background: #091426 }
+.reader[data-dome] {
+  --page: #091426;
+  --edge: max(6vw, (100% - 63rem) / 2);
+  --quiet: #cddbef;
+  --gold: #ffdfaa;
+  --direction: 90deg;
+  position: relative;
+  width: 100%;
+  padding-top: 0;
+}
+.reader[data-dome="observe"] { --gold: #c3e3ff }
+.reader[data-dome="gaze"] { --gold: #dfcaff; --direction: 270deg }
+.reader[data-dome] :is(.prose, .outline, footer) {
+  width: min(45rem, 89%);
+  margin-inline: auto;
+}
+.reader[data-dome] .reader-tools {
+  position: absolute;
+  inset: clamp(.5rem, 2.5vh, 1.8rem) var(--edge) auto;
+  z-index: 1;
+  text-shadow: 0 1px 5px #000;
+}
+.reader[data-dome] .type-tools button { text-shadow: inherit }
+.reader[data-dome] .note-heading {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(6rem, 9vw, 10rem) var(--edge) clamp(3rem, 5vw, 5rem);
+  margin: 0 0 2rem;
+  border: none;
+  color: #f3f6ff;
+  text-shadow: 0 2px 10px #01071d;
+  background:
+    linear-gradient(180deg, #040b20ad, transparent 25%, transparent 44%, var(--page) 100%),
+    linear-gradient(var(--direction), #041027eb, #06112bcc 35%, #06112b15 68%),
+    var(--dome-image, none) center 45% / cover no-repeat;
+}
+.reader[data-dome] .note-heading > :not(.imprint) {
+  width: min(37vw, 26rem);
+  margin-right: auto;
+}
+.reader[data-dome="gaze"] .note-heading > :not(.imprint) { margin-inline: auto 0 }
+.feature-imprint {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  color: var(--gold);
+  font-size: 1rem;
+  letter-spacing: .17em;
+}
+.feature-imprint span + span::before { content: "／"; margin-right: .8rem; opacity: .65 }
+.reader[data-dome] h1 {
+  font-size: clamp(2.1rem, 3.45vw, 3.25rem);
+  line-height: 1.3;
+  letter-spacing: .04em;
+  margin-block: .4em;
+}
+.feature-lead {
+  font-size: clamp(1.05rem, 1.35vw, 1.22rem);
+  line-height: 1.75;
+  letter-spacing: .025em;
+  color: #dae5f6;
+  text-wrap: balance;
+  margin-block: .85rem 1.15rem;
+}
+.feature-lead span { display: inline-block; max-width: 100% }
+.reader[data-dome] .note-heading::after {
+  content: "✦";
+  position: absolute;
+  inset: auto 0 -.7rem;
+  margin: auto;
+  width: min(45rem, 89%);
+  text-align: center;
+  line-height: 1.4rem;
+  color: var(--gold);
+  background: linear-gradient(90deg, transparent, var(--rule) 45%, transparent 48% 52%, var(--rule) 55%, transparent) center / 100% 1px no-repeat;
+}
+.reader[data-dome] .prose { line-height: 1.95; letter-spacing: .025em }
+.reader[data-dome] .annotated > p { text-wrap: pretty }
+.reader[data-dome] summary:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px }
+@media (min-width: 78rem) and (orientation: landscape) {
+  /* 旁注占据独立的右栏，标题与正文沿用同一条左边线。 */
+  .reader[data-dome]:has(.sidenote) :is(.prose, .outline, footer) { margin-left: var(--edge) }
+  .reader[data-dome]:has(.sidenote) .note-heading::after { width: 63rem }
+  .reader[data-dome] .prose .annotated { grid-template-columns: 100% 15.5rem; gap: 2.5rem }
+  .reader[data-dome] .prose .sidenote summary { padding-top: 0 }
+}
+.reader[data-dome] .prose > .katex-display { padding-block: 1.4em }
+.reader[data-dome] .prose img { height: auto }
+
+@media (max-width: 800px), (orientation: portrait) {
+  .reader[data-dome] { --edge: 5.5vw }
+  .reader[data-dome] .note-heading {
+    padding-block: max(10rem, 48vw) 2rem;
+    background:
+      linear-gradient(#030919da, transparent 18vw, transparent 28vw, var(--page) 61vw),
+      var(--dome-image, none) center top / auto 62vw no-repeat;
+  }
+  .reader[data-dome] .note-heading > :not(.imprint) { width: 100%; margin-inline: 0 }
+  .reader[data-dome] h1 { font-size: clamp(1.95rem, 7.8vw, 3rem) }
+  .feature-imprint { font-size: .85rem }
+  .feature-lead { font-size: 1.06rem; margin-block: .8rem 1.1rem; text-wrap: pretty }
+  .reader[data-dome] .prose { line-height: 1.9; letter-spacing: .02em }
+}

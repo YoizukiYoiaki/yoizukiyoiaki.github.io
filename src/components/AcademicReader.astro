@@ -3,20 +3,34 @@ import type { CollectionEntry } from 'astro:content';
 import type { MarkdownHeading } from 'astro';
 import { sections } from '../data/site';
 import { subjectLabel } from '../data/subjects';
+import { domeScenes } from '../data/scenes';
 import '../styles/reader.css';
+import '../styles/magazine-reader.css';
 import DialogueControls from './DialogueControls.astro';
+import WorkTitle from './WorkTitle.astro';
 
 interface Props {
   data: CollectionEntry<'posts'>['data'];
   headings: MarkdownHeading[];
 }
 const { data, headings } = Astro.props;
+const magazine = data.sections.includes('miscellany');
+const standalone = magazine && !data.sections.includes('academic');
+const sample = magazine && data.title.endsWith('（示例）');
 const date = data.date.toISOString().slice(0, 10);
 const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 ---
-<main class="reader" id="top">
+<main class="reader" id="top" data-dome={standalone ? 'empty' : undefined}>
+  {magazine && <script define:vars={{ domeScenes }}>
+    // 在标题绘制前选择版式，只加载来访时的那张天文台图。
+    const reader = document.getElementById('top');
+    const key = new URLSearchParams(location.search).get('dome') ?? history.state?.dome;
+    if (Object.hasOwn(domeScenes, key)) reader.dataset.dome = key;
+    const scene = domeScenes[reader.dataset.dome];
+    if (scene) reader.style.setProperty('--dome-image', 'url("' + scene.src + '")');
+  </script>}
   <div class="reader-tools">
-    <a class="return" href="/academic/">←　返回书房</a>
+    <a class="return" href={standalone ? '/miscellany/' : '/academic/'}>←　{standalone ? '返回天文台' : '返回书房'}</a>
     <div class="type-tools" role="group" aria-label="正文字号" hidden>
       <button type="button" aria-label="减小字号">A−</button>
       <button type="button" aria-label="恢复默认字号">默认</button>
@@ -25,6 +39,10 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
   </div>
   <article aria-labelledby="note-title">
     <div class="note-heading">
+      {magazine && <div class="feature-imprint">
+        <span aria-hidden="true">✦</span> 杂学研究
+        {data.magazine?.column && <span>{data.magazine.column}</span>}
+      </div>}
       <div class="imprint">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
           <path d="M12 2a10 10 0 1 0 10 12A9 9 0 0 1 12 2"/>
@@ -32,11 +50,20 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
         </svg>
         学术笔记 <span lang="en">ACADEMIC NOTES</span>
       </div>
-      <h1 id="note-title">{data.title}</h1>
+      <h1 id="note-title">
+        {magazine ? <WorkTitle title={data.title.replace(/（示例）$/, '')} titleBreak={data.titleBreak} /> : data.title}
+        {sample && <span class="sample-suffix">（示例）</span>}
+      </h1>
+      {magazine && data.magazine?.lead && (
+        <p class="feature-lead">
+          {data.magazine.lead.split(/(?<=[，。！？；])/u).map(phrase => <span>{phrase}</span>)}
+        </p>
+      )}
       <div class="byline">
         <time datetime={date}>{date}</time>
         {data.subjects.map(id => <span>{subjectLabel(id)}</span>)}
         {data.tags.map(tag => <span>#{tag}</span>)}
+        {sample && <span class="feature-sample">示例</span>}
       </div>
     </div>
     {outline.length > 1 &&
