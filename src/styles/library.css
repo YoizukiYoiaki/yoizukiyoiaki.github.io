@@ -109,6 +109,8 @@ body:has(.library) header[inert], .library #catalogue[inert], .library:has([iner
   overflow-wrap: anywhere;
   outline-offset: -2px;
 }
+.library .book em { display: block; margin-top: .4rem }
+.library .book > span { text-wrap: balance }
 .library i { font: italic .8em Georgia,serif; color: #e9bc86 }
 .library .book:is(:hover,:focus-visible,[aria-pressed="true"]) {
   background: linear-gradient(90deg,transparent,#ffc87522,transparent);

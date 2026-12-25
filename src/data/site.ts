@@ -1,3 +1,4 @@
+export const literaryGenres = ['小说', '随笔', '诗歌', '日志', '残页'] as const;
 export const sections = [
   { id: 'academic', name: '学术笔记' },
   { id: 'literature', name: '文学创作' },

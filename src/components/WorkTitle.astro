@@ -1,0 +1,10 @@
+---
+interface Props { title: string; titleBreak?: number }
+const { title, titleBreak } = Astro.props;
+const chars = Array.from(title);
+const parts = titleBreak ? [chars.slice(0, titleBreak).join(''), chars.slice(titleBreak).join('')] : [title];
+---
+{parts.map(part => <span>{part}</span>)}
+<style>
+  span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance }
+</style>
