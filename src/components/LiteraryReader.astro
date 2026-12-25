@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import WorkTitle from './WorkTitle.astro';
 import DialogueControls from './DialogueControls.astro';
+import ReadingMenu from './ReadingMenu.astro';
 
 interface Props {
   data: Pick<CollectionEntry<'posts'>['data'], 'slug' | 'title' | 'titleBreak' | 'author' | 'genre' | 'status' | 'form' | 'colophon'>;
@@ -13,11 +14,9 @@ const { data, hasAfterword, afterword, chapter } = Astro.props;
 const storyEnd = '/posts/' + data.slug + '/#afterword';
 ---
 <main class="fiction" class:list={{afterword: !!afterword}} data-genre={afterword ? undefined : data.genre}>
-  <a href={chapter?.directory ?? (afterword ? storyEnd : '/literature/')}>←　{chapter ? '返回章节目录' : afterword ? '返回正文' : '返回藏书室'}</a>
-  <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
-    <span aria-hidden="true">✦</span> 副音轨<small hidden>示例</small>
-    <span class="track-state">关</span>
-  </button>
+  <ReadingMenu
+    back={chapter?.directory ?? (afterword ? storyEnd : '/literature/')}
+    label={chapter ? '返回章节目录' : afterword ? '返回正文' : '返回藏书室'} />
   <article>
     <div class="frontispiece">
       <svg aria-hidden="true" viewBox="0 0 40 40" width="32" height="32" fill="currentColor">
@@ -122,6 +121,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
 </script>
 
 <style>
+  :global(body:has(.fiction) > header) { display: none }
   :global(body:has(.fiction)) {
     --paper: #160f16;
     --glow: #35212c;

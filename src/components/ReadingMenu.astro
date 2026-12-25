@@ -1,0 +1,169 @@
+---
+interface Props { back: string; label: string }
+const { back, label } = Astro.props;
+---
+<div class="reader-tools">
+  <div class="room" aria-hidden="true"></div>
+  <button id="open-reader" hidden aria-expanded="false" aria-controls="reader-menu" aria-keyshortcuts="M" title="轻触正文或按 M 唤出菜单">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h13M2 18h20M20 9v6m-3-3h6" /></svg>
+    阅读菜单
+  </button>
+  <div id="reader-menu" role="group" aria-label="阅读菜单">
+    <div class="reader-top"><a href={back}>←　{label}</a></div>
+    <div class="reader-bottom">
+      <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
+        <span aria-hidden="true">✦</span> 副音轨<small hidden>示例</small>
+        <span class="track-state">关</span>
+      </button>
+      <button id="scene-mode" aria-pressed="true" title="切换藏书室与暗色背景">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11a9 9 0 0 1 18 0v10ZM12 2v19M3 12h18M5 6l7 6 7-6" /></svg>
+        场景<span class="state">开</span>
+      </button>
+      <button id="fullscreen" aria-keyshortcuts="F" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
+        <span>全屏</span>
+      </button>
+      <button id="close-reader" aria-keyshortcuts="Escape">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8 8 8-8" /></svg>
+        收起
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+  const tools = document.querySelector<HTMLElement>('.reader-tools')!;
+  const menu = document.getElementById('reader-menu')!;
+  const opener = document.getElementById('open-reader')!;
+  const scene = document.getElementById('scene-mode')!;
+  const full = document.getElementById('fullscreen')!;
+  const sceneKey = 'yoizuki:reader:scene';
+
+  function setScene(on: boolean) {
+    scene.setAttribute('aria-pressed', String(on));
+    scene.querySelector('.state')!.textContent = on ? '开' : '关';
+    tools.classList.toggle('plain', !on);
+  }
+  try { setScene(localStorage.getItem(sceneKey) !== 'off'); } catch {}
+  scene.onclick = () => {
+    const on = scene.getAttribute('aria-pressed') !== 'true';
+    setScene(on);
+    try { localStorage.setItem(sceneKey, on ? 'on' : 'off'); } catch {}
+  };
+
+  let previous: HTMLElement | null = null;
+  function show(open: boolean, keyboard = false) {
+    if (open) previous = document.activeElement as HTMLElement | null;
+    menu.inert = !open;
+    opener.setAttribute('aria-expanded', String(open));
+    if (open && keyboard) menu.querySelector('a')!.focus({preventScroll: true});
+    if (!open && keyboard) previous?.focus({preventScroll: true});
+  }
+  show(false);
+  opener.hidden = false;
+  tools.classList.add('ready');
+  opener.onclick = event => show(true, event.detail === 0);
+  document.getElementById('close-reader')!.onclick = event => show(false, event.detail === 0);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { full.hidden = true; }
+  }
+  full.hidden = !document.fullscreenEnabled;
+  full.onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', () => {
+    full.querySelector('span')!.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+  });
+
+  const interactive = 'a, button, input, textarea, select, label, details, [contenteditable], [role="button"]';
+  let selecting = false;
+  document.addEventListener('pointerdown', () => {
+    selecting = !window.getSelection()?.isCollapsed;
+  });
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || event.target.closest(interactive)) return;
+    if (selecting || !window.getSelection()?.isCollapsed || event.defaultPrevented) return;
+    show(menu.inert);
+  });
+  document.addEventListener('selectionchange', () => {
+    if (!menu.inert && !window.getSelection()?.isCollapsed) show(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === 'Escape' && !menu.inert) show(false, true);
+    if (event.key.toLowerCase() === 'm') show(menu.inert, true);
+    if (event.key.toLowerCase() === 'f' && !full.hidden) toggleFullscreen();
+  });
+  window.addEventListener('scroll', () => { if (!menu.inert) show(false); }, {passive: true});
+  window.addEventListener('pagehide', () => show(false));
+</script>
+<style>
+  .reader-tools { height: 44px; color: var(--secondary); font-size: .95rem; letter-spacing: .1em }
+  :global(.fiction) { isolation: isolate }
+  .room {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('/library/room.webp') center / cover no-repeat;
+    opacity: .32;
+    mask-image: linear-gradient(90deg, black, #0002 calc(50% - 21rem), #0001 50%, #0002 calc(50% + 21rem), black);
+  }
+  .plain .room { opacity: 0 }
+  button, a { min-height: 44px; letter-spacing: inherit; padding: 0; white-space: nowrap }
+  button:not([hidden]), a { display: inline-flex; align-items: center; gap: .5em }
+  svg { width: 1.14em; height: 1.14em; fill: none; stroke: currentColor; stroke-width: 1.5 }
+  #open-reader { float: right; font-size: .86rem; opacity: .78 }
+  #open-reader:hover { opacity: 1 }
+  #open-reader[aria-expanded="true"], #reader-menu[inert] { visibility: hidden; opacity: 0 }
+  .reader-bottom { display: none }
+  .ready { --edge: clamp(1.5rem, 5vw, 6rem) }
+  .ready .reader-top, .ready .reader-bottom {
+    position: fixed;
+    z-index: 5;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--edge);
+    pointer-events: none;
+    text-shadow: 0 2px 6px #10060c;
+  }
+  .ready .reader-top {
+    top: 0;
+    padding-block: 2vh 3.5rem;
+    background: linear-gradient(#130b13, #190f19fa calc(2vh + 40px), transparent);
+  }
+  .reader-bottom {
+    bottom: 0;
+    justify-content: flex-end;
+    gap: clamp(1.5rem, 3vw, 3.5rem);
+    padding-block: 4.5rem calc(3vh + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, #190f19fa 4.5rem, #110a12);
+  }
+  .reader-bottom::before {
+    content: ""; width: min(15vw, 14rem); height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent));
+  }
+  .reader-bottom button, .reader-top a { pointer-events: auto; text-shadow: inherit }
+  .reader-bottom button[aria-pressed="true"] { color: var(--accent) }
+  .state { font-size: .8em; letter-spacing: 0 }
+  @media (max-width: 760px) {
+    .ready { --edge: 5vw }
+    .room { background-position: 76% center; opacity: .14; mask-image: linear-gradient(black, #0005 36%, #0004 76%, #000a) }
+    .ready .reader-bottom { justify-content: space-around; gap: .25rem; font-size: .86rem; letter-spacing: .04em; padding-bottom: calc(.75rem + env(safe-area-inset-bottom)) }
+    .reader-bottom::before, .reader-bottom .track-switch > span:first-child { display: none }
+    .ready .reader-top { padding-block: .5rem 2rem }
+    .reader-bottom button:not([hidden]) { gap: .28em; font-size: inherit }
+  }
+  @media (max-width: 365px) {
+    .ready { --edge: .6rem }
+    #fullscreen svg { display: none }
+    #fullscreen { min-width: 44px; justify-content: center }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .room { transition: opacity .35s }
+    #reader-menu { transition: opacity .2s, visibility .2s }
+  }
+</style>
