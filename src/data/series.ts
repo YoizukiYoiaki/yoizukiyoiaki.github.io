@@ -1,5 +1,15 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
+export interface ReaderChapter {
+  seriesUid: string;
+  slug: string;
+  title: string;
+  catalogue: { slug: string; title: string; href: string }[];
+  directory: string;
+  previous?: string;
+  next?: string;
+}
+
 export async function getSeries() {
   const [works, chapters] = await Promise.all([getCollection('series'), getCollection('chapters')]);
   const byId = new Map<string, CollectionEntry<'chapters'>[]>();

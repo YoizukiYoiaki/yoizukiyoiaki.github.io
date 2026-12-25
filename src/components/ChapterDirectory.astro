@@ -1,0 +1,74 @@
+---
+import type { ReaderChapter } from '../data/series';
+interface Props { chapter: ReaderChapter; work: string }
+const { chapter, work } = Astro.props;
+---
+<dialog id="chapter-directory" aria-labelledby="directory-title" autofocus>
+  <div class="sheet">
+    <div class="heading">
+      <h2 id="directory-title">章节目录</h2>
+      <span>共 {chapter.catalogue.length} 章</span>
+      <button aria-label="关闭章节目录" data-dismiss>×</button>
+    </div>
+    <p>{work}</p>
+    <ol>
+      {chapter.catalogue.map(item => (
+        <li data-slug={item.slug}>
+          {item.slug === chapter.slug ? (
+            <button aria-current="page" title="返回当前阅读位置">
+              <span aria-hidden="true">✦</span>
+              <span>{item.title}</span>
+              <output></output>
+            </button>
+          ) : (
+            <a data-track-link href={item.href}>
+              <span></span>
+              <span>{item.title}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+    <a class="resume" hidden></a>
+    <a class="return-work" href={chapter.directory.split('#')[0]}>←　返回作品扉页</a>
+  </div>
+</dialog>
+<style>
+  dialog {
+    width: 23rem; max-width: 100%; max-height: 92dvh;
+    inset: 0 2vw 0 auto; margin: auto 0; padding: 0;
+    color: var(--ink); border: 1px solid var(--hairline); border-radius: 12px;
+    background: linear-gradient(145deg, var(--glow), color-mix(in srgb, var(--glow) 20%, var(--paper)) 75%);
+    box-shadow: 0 14px 60px #10091199; overscroll-behavior: contain;
+  }
+  dialog:focus { outline: none }
+  dialog::backdrop { background: #0003 }
+  .sheet { padding: 1rem 1.4rem .8rem }
+  .heading { display: flex; align-items: center; gap: .9rem }
+  h2 { margin: 0; font-size: 1.2rem; font-weight: 400; letter-spacing: .15em }
+  .heading span { font-size: .82rem; color: var(--secondary) }
+  button, a { min-height: 44px; padding: 0; letter-spacing: .08em }
+  .heading button { width: 44px; margin: 0 -.7rem 0 auto; font: 1.5rem Georgia; color: var(--secondary) }
+  p { font-size: .95rem; color: var(--secondary); margin: .4rem 0 1.2rem; line-height: 1.65; text-wrap: balance }
+  ol { margin: 0 0 .65rem; padding: 0; list-style: none; max-height: 48dvh; overflow: auto; scrollbar-width: thin; border-top: 1px solid var(--hairline) }
+  li { border-bottom: 1px solid var(--hairline) }
+  li > * {
+    width: 100%; display: grid; grid-template-columns: 1.2rem 1fr auto; gap: .5rem; align-items: center;
+    text-align: left; padding: .8rem .5rem; font-size: 1.05rem; line-height: 1.6; overflow-wrap: anywhere;
+  }
+  [aria-current], li > :is(:hover,:focus-visible) { color: var(--accent); background: linear-gradient(90deg, var(--tint), transparent) }
+  output { font: .93rem Georgia, serif; letter-spacing: .04em }
+  .return-work, .resume:not([hidden]) { display: flex; align-items: center; font-size: .9rem; color: var(--secondary) }
+  .resume:not([hidden]) { color: var(--accent) }
+  :is(a,button):focus-visible { outline: 1px solid var(--accent); outline-offset: -2px }
+  @media (max-width: 1279px) {
+    dialog { width: min(100%, 31rem); inset: auto 0 0; margin: 0 auto; border-radius: 16px 16px 0 0 }
+    .sheet { padding: .75rem min(6vw, 2rem) calc(.5rem + env(safe-area-inset-bottom)) }
+    ol { max-height: 40dvh }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: reveal .18s ease-out }
+    @keyframes reveal { from { opacity: 0; transform: translateY(.7rem) } }
+  }
+</style>

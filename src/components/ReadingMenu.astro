@@ -1,11 +1,14 @@
 ---
 import ReadingSettings from './ReadingSettings.astro';
+import ChapterDirectory from './ChapterDirectory.astro';
+import type { ReaderChapter } from '../data/series';
 interface Props {
   back: string;
   label: string;
-  chapter?: { title: string; previous?: string; next?: string };
+  work: string;
+  chapter?: ReaderChapter;
 }
-const { back, label, chapter } = Astro.props;
+const { back, label, work, chapter } = Astro.props;
 ---
 <div class="reader-tools">
   <div class="room" aria-hidden="true"></div>
@@ -14,11 +17,11 @@ const { back, label, chapter } = Astro.props;
     阅读菜单
   </button>
   <div id="reader-menu" role="group" aria-label="阅读菜单">
-    <div class="reader-top"><a href={back}>←　{label}</a>{chapter && <span>{chapter.title}</span>}</div>
+    <div class="reader-top"><a href={back} data-track-link={back.startsWith('/posts/') || undefined}>←　{label}</a>{chapter && <span>{chapter.title}</span>}</div>
     <div class="reader-bottom">
       <div class="reading-position">
         {chapter && (chapter.previous
-          ? <a href={chapter.previous} rel="prev" aria-keyshortcuts="ArrowLeft">‹ 上一章</a>
+          ? <a data-track-link href={chapter.previous} rel="prev" aria-keyshortcuts="ArrowLeft">‹ 上一章</a>
           : <span aria-disabled="true">‹ 上一章</span>)}
         <div class="seek">
           <input type="range" min="0" max="100" value="0" aria-label={chapter ? '本章阅读进度' : '本文阅读进度'} />
@@ -26,9 +29,15 @@ const { back, label, chapter } = Astro.props;
         </div>
         <output aria-hidden="true">0%</output>
         {chapter && (chapter.next
-          ? <a href={chapter.next} rel="next" aria-keyshortcuts="ArrowRight">下一章 ›</a>
+          ? <a data-track-link href={chapter.next} rel="next" aria-keyshortcuts="ArrowRight">下一章 ›</a>
           : <span aria-disabled="true">下一章 ›</span>)}
       </div>
+      {chapter && (
+        <button id="open-directory" aria-haspopup="dialog" aria-controls="chapter-directory" aria-keyshortcuts="C" title="章节目录（C）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h3m3 0h14M2 12h3m3 0h14M2 19h3m3 0h14" /></svg>
+          目录
+        </button>
+      )}
       <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
         <span aria-hidden="true">✦</span> 副音轨<small hidden>示例</small>
         <span class="track-state">关</span>
@@ -45,9 +54,10 @@ const { back, label, chapter } = Astro.props;
     </div>
   </div>
   <ReadingSettings />
+  {chapter && <ChapterDirectory chapter={chapter} work={work} />}
 </div>
 <script>
-  import { readingRange, trackReading } from '../scripts/reading-progress';
+  import { progressKey, readProgress, readingRange, trackReading } from '../scripts/reading-progress';
   import { setupReadingSettings } from '../scripts/reading-settings';
   const tools = document.querySelector<HTMLElement>('.reader-tools')!;
   const menu = document.getElementById('reader-menu')!;
@@ -55,6 +65,7 @@ const { back, label, chapter } = Astro.props;
   const full = document.getElementById('fullscreen')!;
   const story = document.getElementById('story')!;
   const settings = document.querySelector<HTMLDialogElement>('#reader-settings')!;
+  const directory = document.querySelector<HTMLDialogElement>('#chapter-directory');
   setupReadingSettings(story, settings);
   // 必须先恢复字体、字号和正文宽度，再按段落恢复阅读进度。
   if (story.dataset.chapter) trackReading(story);
@@ -66,6 +77,7 @@ const { back, label, chapter } = Astro.props;
     range.disabled = end <= 1;
     range.valueAsNumber = percent;
     output.value = percent + '%';
+    if (directory?.open) directory.querySelector('output')!.value = output.value;
     range.parentElement!.style.setProperty('--read', output.value);
   }
   range.oninput = () => {
@@ -93,6 +105,29 @@ const { back, label, chapter } = Astro.props;
   opener.onclick = event => show(true, event.detail === 0);
   document.getElementById('close-reader')!.onclick = event => show(false, event.detail === 0);
 
+  if (directory) {
+    const current = directory.querySelector<HTMLButtonElement>('[aria-current]')!;
+    const resume = directory.querySelector<HTMLAnchorElement>('.resume')!;
+    document.getElementById('open-directory')!.onclick = () => {
+      const saved = readProgress(progressKey(story.dataset.series!));
+      const rows = [...directory.querySelectorAll<HTMLElement>('li[data-slug]')];
+      const last = rows.find(row => row.dataset.slug === saved?.chapter)?.querySelector('a');
+      resume.hidden = !last;
+      if (saved && last) {
+        resume.href = last.href + '#resume';
+        resume.textContent = '▷　继续阅读　' + last.querySelector('span:nth-child(2)')!.textContent + ' · ' + saved.percent + '%';
+      }
+      directory.showModal();
+      updatePosition();
+      const list = directory.querySelector('ol')!;
+      list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top
+        - (list.clientHeight - current.offsetHeight) / 2;
+    };
+    current.onclick = () => { directory.close(); show(false); };
+    directory.querySelector<HTMLButtonElement>('[data-dismiss]')!.onclick = () => directory.close();
+    directory.onclick = event => { if (event.target === directory) directory.close(); };
+  }
+
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -119,10 +154,11 @@ const { back, label, chapter } = Astro.props;
     if (!menu.inert && !window.getSelection()?.isCollapsed) show(false);
   });
   document.addEventListener('keydown', event => {
-    if (settings.open) {
+    const dialog = tools.querySelector<HTMLDialogElement>('dialog[open]');
+    if (dialog) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        settings.close();
+        dialog.close();
       }
       return;
     }
@@ -137,13 +173,20 @@ const { back, label, chapter } = Astro.props;
     }
     if (event.key === 'Escape' && !menu.inert) show(false, true);
     if (event.key.toLowerCase() === 'm') show(menu.inert, true);
+    if (event.key.toLowerCase() === 'c' && directory) {
+      if (menu.inert) show(true);
+      document.getElementById('open-directory')!.click();
+    }
     if (event.key.toLowerCase() === 'f' && !full.hidden) toggleFullscreen();
   });
   window.addEventListener('scroll', () => {
-    if (!settings.open && !menu.inert && scrollY !== seekY) show(false);
+    if (!tools.querySelector('dialog[open]') && !menu.inert && scrollY !== seekY) show(false);
     seekY = undefined;
   }, {passive: true});
-  window.addEventListener('pagehide', () => show(false));
+  window.addEventListener('pagehide', () => {
+    tools.querySelector<HTMLDialogElement>('dialog[open]')?.close();
+    show(false);
+  });
 </script>
 <style>
   .reader-tools { height: 44px; color: var(--secondary); font-size: .95rem; letter-spacing: .1em }
@@ -153,10 +196,13 @@ const { back, label, chapter } = Astro.props;
     --kai: KaiTi, STKaiti, "Kaiti SC", "BiauKai", serif;
   }
   .reader-tools:has(dialog[open]) #reader-menu { visibility: hidden; opacity: 0 }
-  :global(html:has(#reader-settings[open])) { overflow: hidden; scrollbar-gutter: stable }
+  :global(html:has(.reader-tools dialog[open])) { overflow: hidden; scrollbar-gutter: stable }
   @media (min-width: 1280px) {
     :global(.fiction:has(#reader-settings[open]) > article) {
       transform: translateX(min(0px, 48vw - 23rem - 50%));
+    }
+    :global(.fiction:has(#chapter-directory[open]) > article) {
+      transform: translateX(min(0px, 48vw - 25rem - 50%));
     }
   }
   #open-settings span { font: 1.2rem Georgia, serif; letter-spacing: .02em }
@@ -245,7 +291,8 @@ const { back, label, chapter } = Astro.props;
   }
   @media (max-width: 450px) {
     .ready { --edge: .6rem }
-    #fullscreen svg, #close-reader svg { display: none }
+    #fullscreen svg, #close-reader svg, #open-directory svg { display: none }
+    #open-directory { min-width: 44px; justify-content: center }
     #close-reader { min-width: 44px; justify-content: center }
     #fullscreen { min-width: 44px; justify-content: center }
   }

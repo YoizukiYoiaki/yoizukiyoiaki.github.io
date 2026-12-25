@@ -3,10 +3,11 @@ import type { CollectionEntry } from 'astro:content';
 import WorkTitle from './WorkTitle.astro';
 import DialogueControls from './DialogueControls.astro';
 import ReadingMenu from './ReadingMenu.astro';
+import type { ReaderChapter } from '../data/series';
 
 interface Props {
   data: Pick<CollectionEntry<'posts'>['data'], 'slug' | 'title' | 'titleBreak' | 'author' | 'genre' | 'status' | 'form' | 'colophon'>;
-  chapter?: {seriesUid: string; slug: string; title: string; catalogue: string; directory: string; previous?: string; next?: string};
+  chapter?: ReaderChapter;
   hasAfterword?: boolean;
   afterword?: CollectionEntry<'afterwords'>['data'];
 }
@@ -15,6 +16,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
 ---
 <main class="fiction" class:list={{afterword: !!afterword}} data-genre={afterword ? undefined : data.genre}>
   <ReadingMenu
+    work={data.title}
     chapter={chapter}
     back={chapter?.directory ?? (afterword ? storyEnd : '/literature/')}
     label={chapter ? '返回章节目录' : afterword ? '返回正文' : '返回藏书室'} />
@@ -45,7 +47,8 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       )}
       <div class="rule" aria-hidden="true">✦</div>
     </div>
-    <div class="story" id="story" data-series={chapter?.seriesUid} data-chapter={chapter?.slug} data-catalogue={chapter?.catalogue}><slot /></div>
+    <div class="story" id="story" data-series={chapter?.seriesUid} data-chapter={chapter?.slug}
+      data-catalogue={chapter?.catalogue.map(item => item.slug).join(' ')}><slot /></div>
     <DialogueControls />
     {afterword ? (
       <p class="colophon">{afterword.sample && <small>示例稿</small>}{data.author}</p>
@@ -54,19 +57,19 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
   {hasAfterword && (
     <div class="next">
       <div class="rule" aria-hidden="true">✦</div>
-      <a id="afterword" href={'/posts/' + data.slug + '/afterword/'}>阅读作者后记 <span aria-hidden="true">→</span></a>
+      <a id="afterword" data-track-link href={'/posts/' + data.slug + '/afterword/'}>阅读作者后记 <span aria-hidden="true">→</span></a>
     </div>
   )}
   <footer>
     {chapter ? (
       <>
-        {chapter.previous ? <a href={chapter.previous}>← 上一章</a> : <span />}
+        {chapter.previous ? <a data-track-link href={chapter.previous}>← 上一章</a> : <span />}
         <a href={chapter.directory}>章节目录</a>
-        {chapter.next ? <a href={chapter.next}>下一章 →</a> : <span class="end">{data.status === '已完结' ? '全书完' : '已至最新章'}</span>}
+        {chapter.next ? <a data-track-link href={chapter.next}>下一章 →</a> : <span class="end">{data.status === '已完结' ? '全书完' : '已至最新章'}</span>}
       </>
     ) : afterword ? (
       <>
-        <a href={storyEnd}>←　返回正文</a>
+        <a data-track-link href={storyEnd}>←　返回正文</a>
         <a href="/literature/">返回藏书室　→</a>
       </>
     ) : (
@@ -81,10 +84,16 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
 <script>
   const toggle = document.querySelector<HTMLButtonElement>('.track-switch')!;
   const notes = [...document.querySelectorAll<HTMLDetailsElement>('.story .commentary')];
-  if (notes.length) {
-    toggle.hidden = false;
+  const url = new URL(location.href);
+  const enabled = url.searchParams.get('track') === 'on';
+  if (enabled) {
+    url.searchParams.delete('track');
+    history.replaceState(history.state, '', url);
+  }
+  if (notes.length || enabled) {
+    toggle.hidden = !notes.length;
     toggle.querySelector('small')!.hidden = !notes.some(note => note.classList.contains('sample'));
-    const links = document.querySelectorAll<HTMLAnchorElement>('.fiction a[href^="/posts/"]');
+    const links = document.querySelectorAll<HTMLAnchorElement>('.fiction a[data-track-link]');
     function change(on: boolean) {
       toggle.setAttribute('aria-pressed', String(on));
       toggle.querySelector('.track-state')!.textContent = on ? '开' : '关';
@@ -92,8 +101,13 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
         note.hidden = !on;
         if (!on) note.open = false;
       }
-      // 只在同一作品的正文、后记之间传递选择，直接打开作品仍默认关闭。
-      for (const link of links) link.search = on ? '?track=on' : '';
+      // 仅沿作品内的阅读链接传递，离开作品后不保留开关。
+      for (const link of links) {
+        const target = new URL(link.href);
+        if (on) target.searchParams.set('track', 'on');
+        else target.searchParams.delete('track');
+        link.search = target.search;
+      }
     }
     for (const [index, note] of notes.entries()) {
       const summary = note.querySelector('summary')!;
@@ -109,12 +123,6 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
         if (note.open) reveal();
         if (!note.open && spoiler) spoiler.open = false;
       };
-    }
-    const url = new URL(location.href);
-    const enabled = url.searchParams.get('track') === 'on';
-    if (enabled) {
-      url.searchParams.delete('track');
-      history.replaceState(history.state, '', url);
     }
     change(enabled);
     toggle.onclick = () => change(toggle.getAttribute('aria-pressed') !== 'true');
