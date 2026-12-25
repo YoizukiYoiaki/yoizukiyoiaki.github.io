@@ -92,6 +92,45 @@ body:has(.reader[data-dome]) { background: #091426 }
 }
 .reader[data-dome] .prose > .katex-display { padding-block: 1.4em }
 .reader[data-dome] .prose img { height: auto }
+.reader:not([data-dome]) .mag-photo figcaption { display: none }
+.reader:not([data-dome]) .mag-photo { margin-block: 1.15em }
+.mag-photo img { display: block; margin-inline: auto }
+.prose .mag-photo figcaption {
+  margin-top: .85em;
+  font-size: max(.85rem, .78em);
+  letter-spacing: .05em;
+  line-height: 1.7;
+  text-wrap: balance;
+}
+.prose .open-photo {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  cursor: zoom-in;
+}
+.prose .open-photo::after {
+  content: "⤢";
+  position: absolute;
+  inset: .45rem .45rem auto auto;
+  background: #051024ba;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  color: var(--quiet);
+  font: 1rem/1.75rem system-ui;
+  width: 1.75rem;
+}
+.prose .open-photo:is(:hover, :focus-visible)::after { color: var(--gold); border-color: currentColor }
+.reader[data-dome] .mag-photo.wide :is(.open-photo, img) { width: 100% }
+@media (min-width: 78rem) and (orientation: landscape) {
+  .reader[data-dome] .mag-photo.wide { width: 63rem; margin-left: -9rem }
+  .reader[data-dome]:has(.sidenote) .mag-photo.wide { margin-left: 0 }
+}
+@media (max-width: 600px) {
+  .prose .open-photo::after { inset: auto .2rem .2rem auto; width: 1.35rem; line-height: 1.35rem; font-size: .85rem }
+}
 
 /* 同一原稿中的杂志插页只在天文台显示。 */
 .reader:not([data-dome]) :is(.mag-pullquote, .mag-result, .mag-more) { display: none }

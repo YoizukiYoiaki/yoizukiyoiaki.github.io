@@ -1,0 +1,123 @@
+<dialog id="photo-viewer" aria-label="插图查看器">
+  <div class="bar">
+    <button type="button" data-step="-1" aria-label="缩小">−</button>
+    <button type="button" class="reset" aria-label="适应窗口" title="适应窗口">适应窗口</button>
+    <button type="button" data-step="1" aria-label="放大">＋</button>
+    <button type="button" class="close" aria-label="关闭图片">×</button>
+  </div>
+  <div class="pan" tabindex="0" aria-label="图片，可在放大后拖动">
+    <img alt="" draggable="false" />
+  </div>
+  <div class="caption"></div>
+</dialog>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('.reader[data-dome] #photo-viewer');
+  if (viewer) setup(viewer);
+
+  function setup(dialog: HTMLDialogElement) {
+    const pan = dialog.querySelector<HTMLElement>('.pan')!;
+    const photo = pan.querySelector('img')!;
+    const caption = dialog.querySelector<HTMLElement>('.caption')!;
+    const close = dialog.querySelector<HTMLButtonElement>('.close')!;
+    const reset = dialog.querySelector<HTMLButtonElement>('.reset')!;
+    const [less, more] = dialog.querySelectorAll<HTMLButtonElement>('[data-step]');
+    const scales = [1, 1.5, 2, 3, 4];
+    let level = 0;
+    let source: HTMLButtonElement;
+
+    function zoom(next: number) {
+      if (!dialog.open || !photo.naturalWidth) return;
+      // 缩放时保留当前视野中心。初次打开时完整显示图片。
+      const x = next ? (pan.scrollLeft + pan.clientWidth / 2) / pan.scrollWidth : .5;
+      const y = next ? (pan.scrollTop + pan.clientHeight / 2) / pan.scrollHeight : .5;
+      level = Math.max(0, Math.min(next, scales.length - 1));
+      // 以未扣除滚动条的容器尺寸为基准，横屏缩放时滚动条出现也不改变倍率。
+      const fit = Math.min(pan.offsetWidth, pan.offsetHeight * photo.naturalWidth / photo.naturalHeight);
+      photo.style.width = fit * scales[level] + 'px';
+      pan.scrollLeft = x * pan.scrollWidth - pan.clientWidth / 2;
+      pan.scrollTop = y * pan.scrollHeight - pan.clientHeight / 2;
+      less.disabled = level === 0;
+      more.disabled = level === scales.length - 1;
+      reset.textContent = level ? scales[level] * 100 + '%' : '适应窗口';
+    }
+    photo.onload = () => zoom(0);
+    new ResizeObserver(() => zoom(level)).observe(pan, { box: 'border-box' });
+    less.onclick = () => zoom(level - 1);
+    more.onclick = () => zoom(level + 1);
+    reset.onclick = () => zoom(0);
+    close.onclick = () => dialog.close();
+    dialog.onkeydown = event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (['+', '='].includes(event.key)) zoom(level + 1);
+      if (event.key === '-') zoom(level - 1);
+      if (event.key === '0') zoom(0);
+    };
+    dialog.onclose = () => {
+      photo.removeAttribute('src');
+      source.focus({ preventScroll: true });
+    };
+    pan.onclick = event => {
+      if (event.target === pan && !level) dialog.close();
+    };
+    // 触屏直接使用原生滚动，鼠标拖动时捕获指针。
+    pan.onpointerdown = event => {
+      if (!level || event.pointerType !== 'mouse' || event.button !== 0) return;
+      pan.setPointerCapture(event.pointerId);
+      const x = pan.scrollLeft + event.clientX;
+      const y = pan.scrollTop + event.clientY;
+      pan.onpointermove = move => {
+        pan.scrollLeft = x - move.clientX;
+        pan.scrollTop = y - move.clientY;
+      };
+    };
+    pan.onlostpointercapture = () => { pan.onpointermove = null; };
+
+    for (const img of document.querySelectorAll<HTMLImageElement>('.prose > .mag-photo > img, .prose > p > img:only-child')) {
+      if (img.parentElement!.textContent?.trim() && !img.closest('figure')) continue;
+      const text = img.closest('figure')?.querySelector('figcaption')?.textContent ?? '';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'open-photo';
+      button.setAttribute('aria-label', '放大查看 ' + (img.alt || text || '插图'));
+      button.setAttribute('aria-haspopup', 'dialog');
+      img.replaceWith(button);
+      button.append(img);
+      button.onclick = () => {
+        source = button;
+        level = 0;
+        caption.textContent = text;
+        photo.alt = img.alt;
+        photo.src = img.currentSrc || img.src;
+        dialog.showModal();
+        close.focus({ preventScroll: true });
+        zoom(0);
+      };
+    }
+  }
+</script>
+
+<style>
+  :global(html:has(#photo-viewer[open])) { overflow: hidden }
+  #photo-viewer {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #eef5ff;
+  }
+  #photo-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
+  #photo-viewer::backdrop { background: radial-gradient(ellipse, #0b1930, #030917 80%) }
+  .bar { display: flex; align-items: center; padding: max(.6rem, env(safe-area-inset-top)) 3vw .6rem; gap: .5rem }
+  .bar button { min-width: 44px; min-height: 44px; padding: 0; font: 1.35rem system-ui }
+  .bar .reset { width: 5rem; font-size: .9rem; color: var(--gold) }
+  .bar .close { margin-left: auto; font-size: 1.8rem }
+  .bar button:disabled { opacity: .4; cursor: default }
+  .pan { display: flex; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
+  .pan img { display: block; flex: none; margin: auto; align-self: flex-start; height: auto; user-select: none }
+  .bar:has([data-step="-1"]:enabled) + .pan img { cursor: grab }
+  .caption { padding: 1rem 4vw max(1rem, env(safe-area-inset-bottom)); color: var(--quiet); text-align: center; text-wrap: balance; font-size: .95rem; max-height: 22dvh; overflow: auto }
+</style>

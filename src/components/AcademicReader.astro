@@ -7,6 +7,7 @@ import { domeScenes, studyScenes } from '../data/scenes';
 import '../styles/reader.css';
 import '../styles/magazine-reader.css';
 import DialogueControls from './DialogueControls.astro';
+import MagazineViewer from './MagazineViewer.astro';
 import WorkTitle from './WorkTitle.astro';
 
 interface Props {
@@ -81,6 +82,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     <div class="prose"><slot /></div>
   </article>
   <DialogueControls />
+  {magazine && <MagazineViewer />}
   <footer>
     {sections.filter(s => data.sections.includes(s.id)).map(s =>
       <a class="return" href={'/'+s.id+'/'}>←　{s.id === 'academic' ? '返回书房' : s.name}</a>)}

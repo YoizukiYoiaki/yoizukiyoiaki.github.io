@@ -104,6 +104,19 @@ export default function remarkNotes() {
   return (tree, file) => {
     const blocks = [];
     for (const block of tree.children) {
+      // 只处理独占段落且显式选择杂志图注的图片，保留原始图片节点供 Astro 优化。
+      const image = block.type === 'paragraph' && block.children.length === 1 && block.children[0];
+      const figure = image?.type === 'image' && /^(宽幅|图注)[｜|](.*)$/.exec(image.title ?? '');
+      if (figure) {
+        const caption = figure[2].trim();
+        image.title = null;
+        const children = [image];
+        if (caption) children.push(label('figcaption', caption));
+        blocks.push(element('figure', children, {
+          className: figure[1] === '宽幅' ? ['mag-photo', 'wide'] : ['mag-photo']
+        }));
+        continue;
+      }
       if (block.type !== 'blockquote') {
         blocks.push(block);
         continue;
