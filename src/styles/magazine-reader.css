@@ -6,9 +6,25 @@ body:has(.reader[data-dome]) > header { display: none }
 body:has(.reader[data-dome]) { background: #091426 }
 .reader[data-dome] {
   --page: #091426;
-  --edge: max(6vw, (100% - 63rem) / 2);
+  --column: 45rem;
+  --spread: calc(var(--column) + 18rem);
+  --measure: 89%;
+  --edge: max(6vw, (100% - var(--spread)) / 2);
   --quiet: #cddbef;
   --gold: #ffdfaa;
+  --paper: var(--page);
+  --glow: #203952;
+  --ink: #e6edf9;
+  --secondary: var(--quiet);
+  --accent: var(--gold);
+  --hairline: color-mix(in srgb, var(--accent) 28%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  --veil: color-mix(in srgb, var(--paper) 96%, transparent);
+  --rule: var(--hairline);
+  color: var(--ink);
+  color-scheme: dark;
+  background: var(--page);
+  min-height: 100dvh;
   --direction: 90deg;
   position: relative;
   width: 100%;
@@ -16,8 +32,20 @@ body:has(.reader[data-dome]) { background: #091426 }
 }
 .reader[data-dome="observe"] { --gold: #c3e3ff }
 .reader[data-dome="gaze"] { --gold: #dfcaff; --direction: 270deg }
+.reader[data-dome][data-theme="dusk"] {
+  --page: #1b111b; --glow: #402633; --ink: #f2e6d9; --quiet: #e1c8b9; --gold: #ffda9c;
+}
+.reader[data-dome][data-theme="ink"] {
+  --page: #101011; --glow: #252529; --ink: #dedede; --quiet: #bfbfc5; --gold: #ededf0;
+}
+.reader[data-dome][data-theme="pine"] {
+  --page: #101b18; --glow: #213b31; --ink: #dfe8dc; --quiet: #b8d2c2; --gold: #b4e7c1;
+}
+.reader[data-dome][data-width="narrow"] { --column: 37rem; --measure: 80% }
+.reader[data-dome][data-width="wide"] { --column: 50rem; --measure: 93% }
+.reader[data-dome]:has(.mag-menu.ready) :is(.note-tools,.outline) { display: none }
 .reader[data-dome] :is(.prose, .outline, footer) {
-  width: min(45rem, 89%);
+  width: min(var(--column), var(--measure));
   margin-inline: auto;
 }
 .reader[data-dome] .reader-tools {
@@ -35,11 +63,37 @@ body:has(.reader[data-dome]) { background: #091426 }
   border: none;
   color: #f3f6ff;
   text-shadow: 0 2px 10px #01071d;
-  background:
-    linear-gradient(180deg, #040b20ad, transparent 25%, transparent 44%, var(--page) 100%),
-    linear-gradient(var(--direction), #041027eb, #06112bcc 35%, #06112b15 68%),
-    var(--dome-image, none) center 45% / cover no-repeat;
+  overflow: clip;
+  overflow-clip-margin: 1rem;
+  background: var(--page);
 }
+.reader[data-dome] .note-heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--dome-image, none) center 45% / cover no-repeat;
+  filter: blur(var(--room-blur, 0px));
+  mask-image: linear-gradient(180deg, #0006, black 25% 44%, transparent),
+              linear-gradient(var(--direction), #0001, #0003 35%, #000e 68%);
+  mask-composite: intersect;
+}
+.reader[data-background="off"] .note-heading::before { display: none }
+.reader[data-background="off"] .note-heading {
+  background: linear-gradient(var(--glow), var(--page));
+  padding-block: 6rem 3rem;
+}
+.reader[data-background="full"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--dome-image) center / cover;
+  opacity: .13;
+  filter: blur(var(--room-blur));
+  pointer-events: none;
+}
+.reader[data-background="full"] .note-heading { background: transparent }
 .reader[data-dome] .note-heading > :not(.imprint) {
   width: min(37vw, 26rem);
   margin-right: auto;
@@ -74,19 +128,24 @@ body:has(.reader[data-dome]) { background: #091426 }
   position: absolute;
   inset: auto 0 -.7rem;
   margin: auto;
-  width: min(45rem, 89%);
+  width: min(var(--column), var(--measure));
   text-align: center;
   line-height: 1.4rem;
   color: var(--gold);
   background: linear-gradient(90deg, transparent, var(--rule) 45%, transparent 48% 52%, var(--rule) 55%, transparent) center / 100% 1px no-repeat;
 }
-.reader[data-dome] .prose { line-height: 1.95; letter-spacing: .025em }
+.reader[data-dome] .prose {
+  font-family: var(--reader-font, inherit);
+  font-size: var(--reader-size, clamp(1.0625rem, 1rem + .25vw, 1.25rem));
+  line-height: var(--reader-leading, 1.95);
+  letter-spacing: .025em;
+}
 .reader[data-dome] .annotated > p { text-wrap: pretty }
 .reader[data-dome] summary:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px }
 @media (min-width: 78rem) and (orientation: landscape) {
   /* 旁注占据独立的右栏，标题与正文沿用同一条左边线。 */
   .reader[data-dome]:has(.sidenote) :is(.prose, .outline, footer) { margin-left: var(--edge) }
-  .reader[data-dome]:has(.sidenote) .note-heading::after { width: 63rem }
+  .reader[data-dome]:has(.sidenote) .note-heading::after { width: var(--spread) }
   .reader[data-dome] .prose .annotated { grid-template-columns: 100% 15.5rem; gap: 2.5rem }
   .reader[data-dome] .prose .sidenote summary { padding-top: 0 }
 }
@@ -125,7 +184,7 @@ body:has(.reader[data-dome]) { background: #091426 }
 .prose .open-photo:is(:hover, :focus-visible)::after { color: var(--gold); border-color: currentColor }
 .reader[data-dome] .mag-photo.wide :is(.open-photo, img) { width: 100% }
 @media (min-width: 78rem) and (orientation: landscape) {
-  .reader[data-dome] .mag-photo.wide { width: 63rem; margin-left: -9rem }
+  .reader[data-dome] .mag-photo.wide { width: var(--spread); margin-left: -9rem }
   .reader[data-dome]:has(.sidenote) .mag-photo.wide { margin-left: 0 }
 }
 @media (max-width: 600px) {
@@ -201,15 +260,17 @@ body:has(.reader[data-dome]) { background: #091426 }
 
 @media (max-width: 800px), (orientation: portrait) {
   .reader[data-dome] { --edge: 5.5vw }
-  .reader[data-dome] .note-heading {
+  .reader[data-dome]:not([data-background="off"]) .note-heading {
     padding-block: max(10rem, 48vw) 2rem;
-    background:
-      linear-gradient(#030919da, transparent 18vw, transparent 28vw, var(--page) 61vw),
-      var(--dome-image, none) center top / auto 62vw no-repeat;
+  }
+  .reader[data-dome] .note-heading::before {
+    background-position: center top;
+    background-size: auto 62vw;
+    mask-image: linear-gradient(#0004, black 18vw 28vw, transparent 61vw);
   }
   .reader[data-dome] .note-heading > :not(.imprint) { width: 100%; margin-inline: 0 }
   .reader[data-dome] h1 { font-size: clamp(1.95rem, 7.8vw, 3rem) }
   .feature-imprint { font-size: .85rem }
   .feature-lead { font-size: 1.06rem; margin-block: .8rem 1.1rem; text-wrap: pretty }
-  .reader[data-dome] .prose { line-height: 1.9; letter-spacing: .02em }
+  .reader[data-dome] .prose { letter-spacing: .02em }
 }

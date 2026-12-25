@@ -8,6 +8,7 @@ import '../styles/reader.css';
 import '../styles/magazine-reader.css';
 import DialogueControls from './DialogueControls.astro';
 import MagazineViewer from './MagazineViewer.astro';
+import ReadingMenu from './ReadingMenu.astro';
 import WorkTitle from './WorkTitle.astro';
 
 interface Props {
@@ -35,7 +36,8 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     const scene = domeScenes[reader.dataset.dome];
     if (scene) reader.style.setProperty('--dome-image', 'url("' + scene.src + '")');
   </script>}
-  <div class="reader-tools">
+  {magazine && <ReadingMenu magazine back="/miscellany/" label="返回天文台" work={data.title} outline={outline} />}
+  <div class="reader-tools note-tools">
     <a class="return" href={defaultMagazine ? '/miscellany/' : '/academic/'}>←　{defaultMagazine ? '返回天文台' : '返回书房'}</a>
     <div class="type-tools" role="group" aria-label="正文字号" hidden>
       <button type="button" aria-label="减小字号">A−</button>
@@ -138,7 +140,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
   });
 
   const tools = document.querySelector<HTMLElement>('.type-tools');
-  if (tools) {
+  if (tools && !tools.closest('[data-dome]')) {
     const prose = document.querySelector<HTMLElement>('.prose')!;
     const [smaller, reset, larger] = tools.querySelectorAll('button');
     let step = 0;

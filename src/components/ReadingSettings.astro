@@ -1,4 +1,5 @@
 ---
+const { magazine = false } = Astro.props;
 const groups = [
   {key: 'font', label: '字体', choices: [['song','宋体'], ['hei','黑体'], ['kai','楷体']]},
   {key: 'width', label: '正文宽度', choices: [['narrow','窄'], ['standard','标准'], ['wide','宽']]},
@@ -42,10 +43,17 @@ const groups = [
         </button>
       ))}
     </div>
-    <div class="setting">
+    {magazine ? <div class="setting" role="group" aria-label="天文台背景">
+      <span>天文台</span>
+      <div class="choices" data-choice="scene">
+        <button value="fade">渐变</button>
+        <button value="full">淡景</button>
+        <button value="off">纯色</button>
+      </div>
+    </div> : <div class="setting">
       <span>藏书室背景</span>
       <button id="scene-mode" role="switch" aria-label="藏书室背景" aria-checked="true"><span></span></button>
-    </div>
+    </div>}
     <div class="setting blur-row">
       <label for="room-blur">模糊程度</label>
       <div class="blur-control">

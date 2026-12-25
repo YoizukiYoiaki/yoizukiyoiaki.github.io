@@ -1,11 +1,11 @@
-const key = 'yoizuki:reader:layout';
 const sceneKey = 'yoizuki:reader:scene';
-const defaults = { size: 0, leading: 19, font: 'song', width: 'standard', blur: 3, theme: 'dusk' };
+const fictionDefaults = { size: 0, leading: 19, font: 'song', width: 'standard', blur: 3, theme: 'dusk', scene: 'fade' };
 
-function loadSettings() {
+function loadSettings(key: string, defaults: typeof fictionDefaults) {
   const prefs = { ...defaults };
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? '{}');
+    if (['fade','full','off'].includes(stored.scene)) prefs.scene = stored.scene;
     if (['dusk', 'sea', 'ink', 'pine'].includes(stored.theme)) prefs.theme = stored.theme;
     if (Number.isInteger(stored.size) && stored.size >= 14 && stored.size <= 32) prefs.size = stored.size;
     if (Number.isInteger(stored.leading) && stored.leading >= 15 && stored.leading <= 25) prefs.leading = stored.leading;
@@ -18,11 +18,14 @@ function loadSettings() {
 }
 
 export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogElement) {
-  const reader = story.closest<HTMLElement>('.fiction')!;
-  const scene = dialog.querySelector<HTMLButtonElement>('#scene-mode')!;
+  const reader = story.closest<HTMLElement>('.fiction, .reader[data-dome]')!;
+  const magazine = reader.hasAttribute('data-dome');
+  const key = magazine ? 'yoizuki:magazine:layout' : 'yoizuki:reader:layout';
+  const defaults = magazine ? { ...fictionDefaults, blur: 0, theme: 'sea' } : fictionDefaults;
+  const scene = dialog.querySelector<HTMLButtonElement>('#scene-mode');
   const blur = dialog.querySelector<HTMLInputElement>('#room-blur')!;
   const value = dialog.querySelector<HTMLOutputElement>('#blur-value')!;
-  const prefs = loadSettings();
+  const prefs = loadSettings(key, defaults);
   const steppers = [...dialog.querySelectorAll<HTMLElement>('[data-stepper]')];
   const choices = [...dialog.querySelectorAll<HTMLElement>('[data-choice]')];
   const themes = dialog.querySelectorAll<HTMLButtonElement>('button[data-theme]');
@@ -43,14 +46,16 @@ export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogEleme
 
   function setScene(on: boolean) {
     reader.classList.toggle('plain', !on);
-    scene.setAttribute('aria-checked', String(on));
+    scene?.setAttribute('aria-checked', String(on));
     blur.disabled = !on;
   }
-  try { setScene(localStorage.getItem(sceneKey) !== 'off'); } catch { setScene(true); }
-  scene.onclick = () => {
-    setScene(blur.disabled);
-    try { localStorage.setItem(sceneKey, blur.disabled ? 'off' : 'on'); } catch { /* 仅当页 */ }
-  };
+  if (scene) {
+    try { setScene(localStorage.getItem(sceneKey) !== 'off'); } catch { setScene(true); }
+    scene.onclick = () => {
+      setScene(blur.disabled);
+      try { localStorage.setItem(sceneKey, blur.disabled ? 'off' : 'on'); } catch { /* 仅当页 */ }
+    };
+  }
   function previewBlur() {
     reader.style.setProperty('--room-blur', prefs.blur + 'px');
     value.value = prefs.blur ? prefs.blur + ' px' : '清晰';
@@ -64,6 +69,10 @@ export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogEleme
 
   function render() {
     applyTheme();
+    if (magazine) {
+      reader.dataset.background = prefs.scene;
+      blur.disabled = prefs.scene === 'off';
+    }
     reader.dataset.width = prefs.width;
     blur.valueAsNumber = prefs.blur;
     previewBlur();
@@ -71,7 +80,7 @@ export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogEleme
     story.style.setProperty('--reader-leading', String(prefs.leading / 10));
     story.style.setProperty('--reader-font', prefs.font === 'song' ? '' : 'var(--' + prefs.font + ')');
     for (const group of choices) {
-      const value = group.dataset.choice === 'font' ? prefs.font : prefs.width;
+      const value = prefs[group.dataset.choice as 'font' | 'width' | 'scene'];
       for (const button of group.querySelectorAll('button')) {
         button.setAttribute('aria-pressed', String(button.value === value));
       }
@@ -112,7 +121,7 @@ export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogEleme
   for (const group of choices) {
     for (const button of group.querySelectorAll('button')) {
       button.onclick = () => {
-        prefs[group.dataset.choice === 'font' ? 'font' : 'width'] = button.value;
+        prefs[group.dataset.choice as 'font' | 'width' | 'scene'] = button.value;
         apply();
       };
     }

@@ -2,22 +2,26 @@
 import ReadingSettings from './ReadingSettings.astro';
 import ChapterDirectory from './ChapterDirectory.astro';
 import type { ReaderChapter } from '../data/series';
+import type { MarkdownHeading } from 'astro';
 interface Props {
   back: string;
   label: string;
   work: string;
   chapter?: ReaderChapter;
+  magazine?: boolean;
+  outline?: MarkdownHeading[];
 }
-const { back, label, work, chapter } = Astro.props;
+const { back, label, work, chapter, magazine = false, outline = [] } = Astro.props;
+const hasOutline = magazine && outline.length > 1;
 ---
-<div class="reader-tools">
-  <div class="room" aria-hidden="true"></div>
+<div class:list={['immersive', { 'reader-tools': !magazine, 'mag-menu': magazine }]}>
+  {!magazine && <div class="room" aria-hidden="true"></div>}
   <button id="open-reader" hidden aria-expanded="false" aria-controls="reader-menu" aria-keyshortcuts="M" title="轻触正文或按 M 唤出菜单">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h13M2 18h20M20 9v6m-3-3h6" /></svg>
     阅读菜单
   </button>
   <div id="reader-menu" role="group" aria-label="阅读菜单">
-    <div class="reader-top"><a href={back} data-track-link={back.startsWith('/posts/') || undefined}>←　{label}</a>{chapter && <span>{chapter.title}</span>}</div>
+    <div class="reader-top"><a href={back} data-track-link={back.startsWith('/posts/') || undefined}>←　{label}</a>{magazine ? <span>{work}</span> : chapter && <span>{chapter.title}</span>}</div>
     <div class="reader-bottom">
       <div class="reading-position">
         {chapter && (chapter.previous
@@ -32,16 +36,18 @@ const { back, label, work, chapter } = Astro.props;
           ? <a data-track-link href={chapter.next} rel="next" aria-keyshortcuts="ArrowRight">下一章 ›</a>
           : <span aria-disabled="true">下一章 ›</span>)}
       </div>
-      {chapter && (
-        <button id="open-directory" aria-haspopup="dialog" aria-controls="chapter-directory" aria-keyshortcuts="C" title="章节目录（C）">
+      {(chapter || hasOutline) && (
+        <button id="open-directory" aria-haspopup="dialog" aria-controls={magazine ? 'article-directory' : 'chapter-directory'} aria-keyshortcuts="C" title={magazine ? '文章目录（C）' : '章节目录（C）'}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h3m3 0h14M2 12h3m3 0h14M2 19h3m3 0h14" /></svg>
           目录
         </button>
       )}
-      <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
+      {magazine ? <button class="track-switch" type="button" aria-pressed="false" aria-label="展开全部宵明吐槽" hidden>
+        <span aria-hidden="true">✦</span> 吐槽<span class="track-state">关</span>
+      </button> : <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
         <span aria-hidden="true">✦</span> 副音轨<small hidden>示例</small>
         <span class="track-state">关</span>
-      </button>
+      </button>}
       <button id="open-settings" aria-label="阅读设置" aria-haspopup="dialog" aria-controls="reader-settings" title="文字与场景设置"><span aria-hidden="true">Aa</span>设置</button>
       <button id="fullscreen" aria-keyshortcuts="F" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
@@ -53,150 +59,200 @@ const { back, label, work, chapter } = Astro.props;
       </button>
     </div>
   </div>
-  <ReadingSettings />
+  <ReadingSettings magazine={magazine} />
+  {hasOutline && <dialog id="article-directory" aria-label="文章目录">
+    <form method="dialog"><span>文章目录</span><button aria-label="关闭文章目录">×</button></form>
+    {outline.map(h => <a href={'#'+h.slug} class:list={{sub: h.depth === 3}}>{h.text}</a>)}
+  </dialog>}
   {chapter && <ChapterDirectory chapter={chapter} work={work} />}
 </div>
 <script>
   import { progressKey, readProgress, readingRange, trackReading } from '../scripts/reading-progress';
   import { setupReadingSettings } from '../scripts/reading-settings';
-  const tools = document.querySelector<HTMLElement>('.reader-tools')!;
-  const menu = document.getElementById('reader-menu')!;
-  const opener = document.getElementById('open-reader')!;
-  const full = document.getElementById('fullscreen')!;
-  const story = document.getElementById('story')!;
-  const settings = document.querySelector<HTMLDialogElement>('#reader-settings')!;
-  const directory = document.querySelector<HTMLDialogElement>('#chapter-directory');
-  setupReadingSettings(story, settings);
-  // 必须先恢复字体、字号和正文宽度，再按段落恢复阅读进度。
-  if (story.dataset.chapter) trackReading(story);
-  const range = menu.querySelector<HTMLInputElement>('input[type="range"]')!;
-  const output = menu.querySelector('output')!;
-  let seekY: number | undefined;
-  function updatePosition() {
-    const {percent, end} = readingRange(story);
-    range.disabled = end <= 1;
-    range.valueAsNumber = percent;
-    output.value = percent + '%';
-    if (directory?.open) directory.querySelector('output')!.value = output.value;
-    range.parentElement!.style.setProperty('--read', output.value);
-  }
-  range.oninput = () => {
-    const {start, end} = readingRange(story);
-    scrollTo(0, start + (end - start) * range.valueAsNumber / 100);
-    seekY = scrollY;
-    updatePosition();
-  };
-  new ResizeObserver(() => { if (!menu.inert) updatePosition(); }).observe(story);
-  window.addEventListener('resize', () => { if (!menu.inert) updatePosition(); });
+  const active = document.querySelector<HTMLElement>('.fiction > .immersive, .reader[data-dome] > .immersive');
+  if (active) setupMenu(active);
 
-  let previous: HTMLElement | null = null;
-  function show(open: boolean, keyboard = false) {
-    seekY = undefined;
-    if (open) updatePosition();
-    if (open) previous = document.activeElement as HTMLElement | null;
-    menu.inert = !open;
-    opener.setAttribute('aria-expanded', String(open));
-    if (open && keyboard) menu.querySelector('a')!.focus({preventScroll: true});
-    if (!open && keyboard) previous?.focus({preventScroll: true});
-  }
-  show(false);
-  opener.hidden = false;
-  tools.classList.add('ready');
-  opener.onclick = event => show(true, event.detail === 0);
-  document.getElementById('close-reader')!.onclick = event => show(false, event.detail === 0);
-
-  if (directory) {
-    const current = directory.querySelector<HTMLButtonElement>('[aria-current]')!;
-    const resume = directory.querySelector<HTMLAnchorElement>('.resume')!;
-    document.getElementById('open-directory')!.onclick = () => {
-      const saved = readProgress(progressKey(story.dataset.series!));
-      const rows = [...directory.querySelectorAll<HTMLElement>('li[data-slug]')];
-      const last = rows.find(row => row.dataset.slug === saved?.chapter)?.querySelector('a');
-      resume.hidden = !last;
-      if (saved && last) {
-        resume.href = last.href + '#resume';
-        resume.textContent = '▷　继续阅读　' + last.querySelector('span:nth-child(2)')!.textContent + ' · ' + saved.percent + '%';
-      }
-      directory.showModal();
+  function setupMenu(tools: HTMLElement) {
+    const magazine = tools.classList.contains('mag-menu');
+    const menu = document.getElementById('reader-menu')!;
+    const opener = document.getElementById('open-reader')!;
+    const full = document.getElementById('fullscreen')!;
+    const story = document.querySelector<HTMLElement>(magazine ? '.reader .prose' : '#story')!;
+    const settings = document.querySelector<HTMLDialogElement>('#reader-settings')!;
+    const directory = document.querySelector<HTMLDialogElement>('#chapter-directory');
+    const outline = document.querySelector<HTMLDialogElement>('#article-directory');
+    if (outline) {
+      document.getElementById('open-directory')!.onclick = () => outline.showModal();
+      outline.onclick = event => {
+        if (event.target === outline) outline.close();
+        if (event.target instanceof Element && event.target.closest('a')) {
+          outline.close();
+          show(false);
+        }
+      };
+    }
+    setupReadingSettings(story, settings);
+    // 必须先恢复字体、字号和正文宽度，再按段落恢复阅读进度。
+    if (story.dataset.chapter) trackReading(story);
+    const range = menu.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const output = menu.querySelector('output')!;
+    // 杂志的刊头也是正文的一部分，拖到 0% 时一起展示。
+    const progressContent = magazine ? story.closest('article')! : story;
+    let seekY: number | undefined;
+    function updatePosition() {
+      const {percent, end} = readingRange(progressContent);
+      range.disabled = end <= 1;
+      range.valueAsNumber = percent;
+      output.value = percent + '%';
+      if (directory?.open) directory.querySelector('output')!.value = output.value;
+      range.parentElement!.style.setProperty('--read', output.value);
+    }
+    range.oninput = () => {
+      const {start, end} = readingRange(progressContent);
+      scrollTo(0, start + (end - start) * range.valueAsNumber / 100);
+      seekY = scrollY;
       updatePosition();
-      const list = directory.querySelector('ol')!;
-      list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top
-        - (list.clientHeight - current.offsetHeight) / 2;
     };
-    current.onclick = () => { directory.close(); show(false); };
-    directory.querySelector<HTMLButtonElement>('[data-dismiss]')!.onclick = () => directory.close();
-    directory.onclick = event => { if (event.target === directory) directory.close(); };
-  }
+    new ResizeObserver(() => { if (!menu.inert) updatePosition(); }).observe(progressContent);
+    window.addEventListener('resize', () => { if (!menu.inert) updatePosition(); });
 
-  async function toggleFullscreen() {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch { full.hidden = true; }
-  }
-  full.hidden = !document.fullscreenEnabled;
-  full.onclick = toggleFullscreen;
-  document.addEventListener('fullscreenchange', () => {
-    full.querySelector('span')!.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
-  });
-
-  const interactive = 'a, button, input, textarea, select, label, details, dialog, [contenteditable], [role="button"]';
-  let selecting = false;
-  document.addEventListener('pointerdown', () => {
-    selecting = !window.getSelection()?.isCollapsed;
-  });
-  document.addEventListener('click', event => {
-    if (!(event.target instanceof Element) || event.target.closest(interactive)) return;
-    if (selecting || !window.getSelection()?.isCollapsed || event.defaultPrevented) return;
-    show(menu.inert);
-  });
-  document.addEventListener('selectionchange', () => {
-    if (!menu.inert && !window.getSelection()?.isCollapsed) show(false);
-  });
-  document.addEventListener('keydown', event => {
-    const dialog = tools.querySelector<HTMLDialogElement>('dialog[open]');
-    if (dialog) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        dialog.close();
-      }
-      return;
+    let previous: HTMLElement | null = null;
+    function show(open: boolean, keyboard = false) {
+      seekY = undefined;
+      if (open) updatePosition();
+      if (open) previous = document.activeElement as HTMLElement | null;
+      menu.inert = !open;
+      opener.setAttribute('aria-expanded', String(open));
+      if (open && keyboard) menu.querySelector('a')!.focus({preventScroll: true});
+      if (!open && keyboard) previous?.focus({preventScroll: true});
     }
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
-    if (event.target !== range && event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
-    if (event.target !== range && !menu.inert && window.getSelection()?.isCollapsed) {
-      const rel = event.key === 'ArrowLeft' ? 'prev' : event.key === 'ArrowRight' ? 'next' : null;
-      if (rel) {
-        event.preventDefault();
-        menu.querySelector<HTMLAnchorElement>('a[rel="' + rel + '"]')?.click();
-      }
-    }
-    if (event.key === 'Escape' && !menu.inert) show(false, true);
-    if (event.key.toLowerCase() === 'm') show(menu.inert, true);
-    if (event.key.toLowerCase() === 'c' && directory) {
-      if (menu.inert) show(true);
-      document.getElementById('open-directory')!.click();
-    }
-    if (event.key.toLowerCase() === 'f' && !full.hidden) toggleFullscreen();
-  });
-  window.addEventListener('scroll', () => {
-    if (!tools.querySelector('dialog[open]') && !menu.inert && scrollY !== seekY) show(false);
-    seekY = undefined;
-  }, {passive: true});
-  window.addEventListener('pagehide', () => {
-    tools.querySelector<HTMLDialogElement>('dialog[open]')?.close();
     show(false);
-  });
+    opener.hidden = false;
+    tools.classList.add('ready');
+    if (magazine) {
+      const toggle = tools.querySelector<HTMLButtonElement>('.track-switch')!;
+      const notes = [...story.querySelectorAll<HTMLDetailsElement>('details.xiaoming:not(.commentary)')];
+      toggle.hidden = !notes.length;
+      function sync() {
+        const all = notes.every(note => note.open);
+        const some = notes.some(note => note.open);
+        toggle.setAttribute('aria-pressed', all ? 'true' : some ? 'mixed' : 'false');
+        toggle.setAttribute('aria-label', (all ? '收起' : '展开') + '全部宵明吐槽');
+        toggle.querySelector('.track-state')!.textContent = all ? '开' : some ? '部分' : '关';
+      }
+      toggle.onclick = () => {
+        const open = !notes.every(note => note.open);
+        for (const note of notes) note.open = open;
+        sync();
+      };
+      for (const note of notes) note.addEventListener('toggle', sync);
+      if (notes.length) sync();
+    }
+    opener.onclick = event => show(true, event.detail === 0);
+    document.getElementById('close-reader')!.onclick = event => show(false, event.detail === 0);
+
+    if (directory) {
+      const current = directory.querySelector<HTMLButtonElement>('[aria-current]')!;
+      const resume = directory.querySelector<HTMLAnchorElement>('.resume')!;
+      document.getElementById('open-directory')!.onclick = () => {
+        const saved = readProgress(progressKey(story.dataset.series!));
+        const rows = [...directory.querySelectorAll<HTMLElement>('li[data-slug]')];
+        const last = rows.find(row => row.dataset.slug === saved?.chapter)?.querySelector('a');
+        resume.hidden = !last;
+        if (saved && last) {
+          resume.href = last.href + '#resume';
+          resume.textContent = '▷　继续阅读　' + last.querySelector('span:nth-child(2)')!.textContent + ' · ' + saved.percent + '%';
+        }
+        directory.showModal();
+        updatePosition();
+        const list = directory.querySelector('ol')!;
+        list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top
+          - (list.clientHeight - current.offsetHeight) / 2;
+      };
+      current.onclick = () => { directory.close(); show(false); };
+      directory.querySelector<HTMLButtonElement>('[data-dismiss]')!.onclick = () => directory.close();
+      directory.onclick = event => { if (event.target === directory) directory.close(); };
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch { full.hidden = true; }
+    }
+    full.hidden = !document.fullscreenEnabled;
+    full.onclick = toggleFullscreen;
+    document.addEventListener('fullscreenchange', () => {
+      full.querySelector('span')!.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+    });
+
+    const interactive = 'a, button, input, textarea, select, label, details, dialog, [contenteditable], [role="button"]';
+    let selecting = false;
+    document.addEventListener('pointerdown', () => {
+      selecting = !window.getSelection()?.isCollapsed;
+    });
+    document.addEventListener('click', event => {
+      if (!(event.target instanceof Element) || event.target.closest(interactive)) return;
+      if (selecting || !window.getSelection()?.isCollapsed || event.defaultPrevented) return;
+      show(menu.inert);
+    });
+    document.addEventListener('selectionchange', () => {
+      if (!menu.inert && !window.getSelection()?.isCollapsed) show(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (document.querySelector('#photo-viewer[open]')) return;
+      const dialog = tools.querySelector<HTMLDialogElement>('dialog[open]');
+      if (dialog) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          dialog.close();
+        }
+        return;
+      }
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      if (event.target !== range && event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (directory && event.target !== range && !menu.inert && window.getSelection()?.isCollapsed) {
+        const rel = event.key === 'ArrowLeft' ? 'prev' : event.key === 'ArrowRight' ? 'next' : null;
+        if (rel) {
+          event.preventDefault();
+          menu.querySelector<HTMLAnchorElement>('a[rel="' + rel + '"]')?.click();
+        }
+      }
+      if (event.key === 'Escape' && !menu.inert) show(false, true);
+      if (event.key.toLowerCase() === 'm') show(menu.inert, true);
+      if (event.key.toLowerCase() === 'c' && (directory || outline)) {
+        if (menu.inert) show(true);
+        document.getElementById('open-directory')!.click();
+      }
+      if (event.key.toLowerCase() === 'f' && !full.hidden) toggleFullscreen();
+    });
+    window.addEventListener('scroll', () => {
+      if (!tools.querySelector('dialog[open]') && !menu.inert && scrollY !== seekY) show(false);
+      seekY = undefined;
+    }, {passive: true});
+    window.addEventListener('pagehide', () => {
+      tools.querySelector<HTMLDialogElement>('dialog[open]')?.close();
+      show(false);
+    });
+  }
 </script>
 <style>
-  .reader-tools { height: 44px; color: var(--secondary); font-size: .95rem; letter-spacing: .1em }
-  :global(.fiction) {
+  .immersive { height: 44px; color: var(--secondary); font-size: .95rem; letter-spacing: .1em }
+  :global(.fiction), :global(.reader[data-dome]) {
     isolation: isolate;
     --hei: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
     --kai: KaiTi, STKaiti, "Kaiti SC", "BiauKai", serif;
   }
-  .reader-tools:has(dialog[open]) #reader-menu { visibility: hidden; opacity: 0 }
-  :global(html:has(.reader-tools dialog[open])) { overflow: hidden; scrollbar-gutter: stable }
+  .immersive:has(dialog[open]) #reader-menu { visibility: hidden; opacity: 0 }
+  :global(html:has(.immersive dialog[open])) { overflow: hidden; scrollbar-gutter: stable }
+  .mag-menu { display: none }
+  :global(.reader[data-dome]) .mag-menu.ready { display: block; position: absolute; inset: 1rem 5vw auto; z-index: 4 }
+  #article-directory { background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); width: min(26rem, 92vw); max-height: 75dvh; border-radius: .75rem }
+  #article-directory::backdrop { background: #03071799 }
+  #article-directory form { display: flex; align-items: center; justify-content: space-between; color: var(--accent) }
+  #article-directory button { width: 44px; justify-content: center; font-size: 1.5rem }
+  #article-directory a { display: flex; white-space: normal; overflow-wrap: anywhere; border-top: 1px solid var(--hairline) }
+  #article-directory .sub { padding-left: 1.4em; color: var(--secondary) }
   @media (min-width: 1280px) {
     :global(.fiction:has(#reader-settings[open]) > article) {
       transform: translateX(min(0px, 48vw - 23rem - 50%));
@@ -273,7 +329,7 @@ const { back, label, work, chapter } = Astro.props;
     font: 1.1rem/1 serif; color: var(--accent); text-shadow: 0 0 8px var(--accent);
   }
   .seek:hover .rail::after { color: var(--ink) }
-  .reader-tools :is(a,button):is(:hover,:focus-visible) { color: var(--accent); text-shadow: 0 0 12px var(--hairline) }
+  .immersive :is(a,button):is(:hover,:focus-visible) { color: var(--accent); text-shadow: 0 0 12px var(--hairline) }
   @media (max-width: 1050px) {
     .ready .reader-bottom { flex-wrap: wrap; row-gap: 0 }
     .reading-position { flex-basis: 100%; max-width: none }
