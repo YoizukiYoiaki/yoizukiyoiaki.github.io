@@ -17,24 +17,102 @@ const {data, chapters} = Astro.props;
     <a class="back" href="/literature/">←　返回藏书目录</a>
     <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>
     <p>{data.author} 著　·　{data.form}　·　{data.status}</p>
-    <section aria-label="章节目录">
-      <div class="shelves"><strong>章节目录</strong><span role="status">共 {chapters.length} 章</span></div>
-      <ul>
-        {chapters.map(({title, href}, i) => (
-          <li><a class="book" href={href}>
-            <i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i>
-            <span>{title}</span><span aria-hidden="true">→</span>
-          </a></li>
-        ))}
-      </ul>
-    </section>
+    <div class="shelves">
+      {data.epigraph ? (
+        <div role="tablist" aria-label="作品信息">
+          <button role="tab" id="intro-tab" aria-controls="intro-panel" aria-selected="true">作品介绍</button>
+          <button role="tab" id="list-tab" aria-controls="list-panel" aria-selected="false" tabindex="-1">章节目录</button>
+        </div>
+      ) : <span>章节目录</span>}
+      <span class="total">共 {chapters.length} 章</span>
+    </div>
+    <div class="panels">
+      {data.epigraph && (
+        <section role="tabpanel" id="intro-panel" aria-labelledby="intro-tab">
+          <blockquote>「{data.epigraph}」</blockquote>
+          <a class="start" href={chapters[0].href}><span aria-hidden="true">▷</span>开始阅读</a>
+        </section>
+      )}
+      <section id="list-panel" role={data.epigraph ? 'tabpanel' : undefined} aria-label="章节目录">
+        <ul>
+          {chapters.map(({title, href}, i) => (
+            <li><a class="book" href={href}>
+              {!/^第[一二三四五六七八九十百千万零〇两0-9]+章/.test(title) && <i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i>}
+              <span>{title}</span><span aria-hidden="true">→</span>
+            </a></li>
+          ))}
+        </ul>
+      </section>
+    </div>
   </LibraryScene>
 </Page>
+<script>
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.library [role="tab"]'));
+  const list = document.querySelector<HTMLUListElement>('#list-panel ul')!;
+  const key = 'chapter-scroll:' + location.pathname;
+  list.addEventListener('click', () => {
+    try { sessionStorage.setItem(key, String(list.scrollTop)); } catch {}
+  });
+  function selectTab(index: number) {
+    tabs.forEach((tab, i) => {
+      tab.ariaSelected = String(i === index);
+      tab.tabIndex = i === index ? 0 : -1;
+    });
+  }
+  function restore() {
+    const directory = location.hash === '#chapters';
+    selectTab(directory ? 1 : 0);
+    if (directory) {
+      try { list.scrollTop = Number(sessionStorage.getItem(key)); } catch {}
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      history.replaceState(history.state, '', location.pathname + location.search + (index ? '#chapters' : ''));
+      selectTab(index);
+    });
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index];
+      next.focus();
+      next.click();
+    });
+  });
+  restore();
+  window.addEventListener('hashchange', restore);
+</script>
 <style>
   .back { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; letter-spacing: .1em }
   :global(.library) h1 { font-size: clamp(1.6rem, 2.65vw, 3rem); letter-spacing: .08em; line-height: 1.5; margin-top: 1.2rem }
   p { margin: .6rem 0 2rem; font-size: .92rem; color: var(--gold) }
-  strong { font-weight: 400; letter-spacing: .15em; padding: .4rem 0 }
+  [role="tablist"] { display: flex; gap: clamp(1rem, 2.4vw, 2.5rem); position: relative }
+  [role="tab"] { letter-spacing: .1em; font-size: clamp(1rem, 1.25vw, 1.25rem); color: #e5cfc0 }
+  [aria-selected="true"], .start { color: var(--gold) }
+  [role="tablist"]::after {
+    content: ""; position: absolute; bottom: -1px; left: 0; width: calc((100% - clamp(1rem, 2.4vw, 2.5rem)) / 2);
+    height: 2px; background: var(--gold); box-shadow: 0 0 9px #ffc77866;
+  }
+  [role="tablist"]:has(#list-tab[aria-selected="true"])::after { transform: translateX(calc(100% + clamp(1rem, 2.4vw, 2.5rem))) }
+  .total { font: .82rem system-ui; color: #ead4bd; letter-spacing: .06em }
+  .panels { display: grid }
+  section { grid-area: 1 / 1; min-width: 0 }
+  .shelves:has(#intro-tab[aria-selected="true"]) + .panels #list-panel,
+  .shelves:has(#list-tab[aria-selected="true"]) + .panels #intro-panel { visibility: hidden; opacity: 0 }
+  blockquote { margin: clamp(1rem, 3.2vh, 2rem) 0 1rem -.45em; font-size: clamp(1.15rem, 1.55vw, 1.6rem); letter-spacing: .09em }
+  .start { display: inline-flex; align-items: center; gap: .8rem; min-height: 44px; letter-spacing: .2em }
+  .start span { font-size: .8em }
+  #list-panel .book:not(:has(i)) { grid-template-columns: 1fr auto }
+  @media (scripting: none) {
+    [role="tablist"] { display: none }
+    .panels { display: block }
+    .shelves:has(#intro-tab[aria-selected="true"]) + .panels #list-panel { visibility: visible; opacity: 1 }
+  }
+  .book:is(:hover,:focus-visible) span:last-child { transform: translateX(.15rem) }
+  @media (prefers-reduced-motion: no-preference) {
+    [role="tablist"]::after, .book span:last-child { transition: transform .25s }
+    section { transition: opacity .25s }
+  }
   @media (max-aspect-ratio: 1/1), (max-width: 660px) {
     :global(#catalogue):has(.back) { display: flex; flex-direction: column }
     .back { order: 1; align-self: flex-start; margin-top: .5rem }
@@ -42,6 +120,7 @@ const {data, chapters} = Astro.props;
   @media (max-height: 700px), (max-width: 660px) {
     :global(.library) h1 { margin-top: .2rem }
     p { margin: .25rem 0 .6rem }
+    blockquote { margin-block: .8rem .35rem }
     :global(.library) .book { padding-block: .4rem }
   }
 </style>

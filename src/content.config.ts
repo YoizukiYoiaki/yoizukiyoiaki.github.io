@@ -36,6 +36,7 @@ const series = defineCollection({
   schema: z.object({
     uid: seriesUid,
     slug,
+    epigraph: z.string().trim().min(1).optional(),
     title: z.string().min(1),
     titleBreak: z.number().int().positive().optional(),
     author: z.string().min(1),

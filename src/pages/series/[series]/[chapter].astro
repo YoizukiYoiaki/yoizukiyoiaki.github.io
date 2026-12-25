@@ -11,7 +11,7 @@ export async function getStaticPaths() {
       params: { series: data.slug, chapter: entry.data.slug },
       props: {
         data, entry,
-        chapter: { title: entry.data.title, directory: href, previous: chapters[i-1]?.href, next: chapters[i+1]?.href }
+        chapter: { title: entry.data.title, directory: href + '#chapters', previous: chapters[i-1]?.href, next: chapters[i+1]?.href }
       }
     }))
   );
