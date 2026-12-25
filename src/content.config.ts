@@ -11,6 +11,8 @@ const posts = defineCollection({
     title: z.string().min(1),
     date: z.coerce.date(),
     sections: z.array(z.enum(sections.map(s => s.id))).min(1),
+    genre: z.string().trim().min(1).optional(),
+    painting: z.string().regex(/^\/[\w/-]+\.(webp|png|jpe?g|avif)$/).optional(),
     subjects: z.array(z.string()).default([]),
     tags: z.array(z.string()).default([])
   })

@@ -1,0 +1,166 @@
+body:has(.library) {
+  --edge: clamp(1.5rem, 6vw, 8rem);
+  --gold: #ffda9c;
+  background: #170f15;
+  color: #fff4df;
+}
+body:has(.library) header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  justify-content: flex-end;
+  padding: clamp(.75rem, 3vh, 2.5rem) var(--edge);
+  border: none;
+  text-shadow: 0 1px 5px #100708;
+  background: linear-gradient(#190b0dc9, transparent);
+  transition: opacity .35s;
+}
+body:has(.library) header > a { display: none }
+.library {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow: clip;
+  display: flex;
+  align-items: center;
+  padding: 11vh var(--edge) 6vh;
+  text-shadow: 0 2px 5px #0c0304, 0 0 16px #130609;
+}
+/* 以 1671 × 941 原图定位。横屏裁切时尽量保留右侧楼梯。 */
+.library .interior {
+  position: absolute;
+  z-index: -2;
+  width: max(100vw, 177.58dvh);
+  aspect-ratio: 1671 / 941;
+  left: 58%;
+  margin-left: clamp(-4vw, 50vw - 88.79dvh, 0px);
+  top: 46%;
+  transform: translate(-58%, -46%);
+}
+.library .interior img { display: block; width: 100%; height: 100%; object-fit: cover }
+.library .canvas {
+  position: absolute;
+  left: 55.24%;
+  top: 34.22%;
+  width: 18.25%;
+  height: 17.64%;
+  overflow: hidden;
+  background: #3e2119;
+  filter: brightness(.87) sepia(.13);
+}
+.library .canvas img { position: absolute; inset: 0 }
+.library .canvas img:not(:first-child) { opacity: 0; transition: opacity .8s ease-in-out }
+.library .canvas img.current { opacity: 1 }
+.library .canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 2px 9px 2px #240d08b8;
+  background: linear-gradient(125deg, #ffd28a24, transparent 54%);
+}
+.library::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #100911e8, #1c0c17ae 28%, transparent 55%),
+              radial-gradient(ellipse 38% 50% at 19% 54%, #1e0c14cb, transparent);
+  transition: opacity .4s;
+}
+.library #catalogue { width: clamp(21rem, 29vw, 35rem); transition: opacity .35s }
+body:has(.library) header[inert], .library #catalogue[inert], .library:has([inert])::before { opacity: 0 }
+.library h1 { font-size: clamp(2.45rem, 4.1vw, 4.8rem); letter-spacing: .2em; margin: 0 }
+.library small {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--gold);
+  font: clamp(.7rem, .85vw, .95rem)/2 Georgia, serif;
+  letter-spacing: .32em;
+  margin: .3rem 0 clamp(1.5rem, 5vh, 4rem);
+}
+.library small::after { content: ""; width: 6em; height: 1px; background: linear-gradient(90deg,currentColor,transparent) }
+.library .shelves, .library [role="group"]:not([hidden]), .library li:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+.library .shelves { flex-wrap: wrap; border-bottom: 1px solid #ffdda780 }
+.library [role="group"]:not([hidden]) { gap: clamp(1rem, 2vw, 2.6rem) }
+.library button { min-height: 44px; padding: 0; text-shadow: inherit }
+.library [data-genre] { letter-spacing: .13em; font-size: clamp(1rem, 1.28vw, 1.3rem); border-bottom: 2px solid transparent }
+.library [data-genre][aria-pressed="true"] { color: var(--gold); border-color: currentColor }
+.library [role="status"], .library em, .library .read { font: .85rem/1.7 system-ui; letter-spacing: .08em; color: #f1dac2 }
+.library b { font-weight: 400 }
+.library ul { margin: 0; padding: 0; list-style: none; max-height: 40dvh; overflow: auto; scrollbar-width: thin }
+.library li { border-bottom: 1px solid #efcfa943 }
+.library .book {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.6em 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: .5rem;
+  padding: clamp(.8rem, 2.1vh, 1.6rem) .2rem;
+  font-size: clamp(1.1rem, 1.55vw, 1.75rem);
+  line-height: 1.6;
+  letter-spacing: .07em;
+  overflow-wrap: anywhere;
+  outline-offset: -2px;
+}
+.library i { font: italic .8em Georgia,serif; color: #e9bc86 }
+.library .book:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  background: linear-gradient(90deg,transparent,#ffc87522,transparent);
+  color: var(--gold);
+}
+.library .book[aria-pressed="true"] i { font-size: 0 }
+.library .book[aria-pressed="true"] i::after { content: "✦"; font-size: 1rem }
+.library .read { white-space: nowrap; padding-block: .7rem }
+.library .leave { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; letter-spacing: .1em; margin-top: 4vh }
+.library #view:not([hidden]) { background: #20101799 }
+@media (max-aspect-ratio: 1/1), (max-width: 660px) {
+  body:has(.library) header { justify-content: center; padding: .7rem .5rem 2rem }
+  body:has(.library) nav { gap: .2rem 3vw; font-size: clamp(.72rem, 3.2vw, .95rem); letter-spacing: 0 }
+  .library { align-items: flex-end; padding-block: 41dvh 4dvh }
+  .library .interior {
+    width: max(158vw, 116dvh);
+    left: 50%;
+    margin-left: 0;
+    top: 25dvh;
+    transform: translate(-64.35%, -43%);
+    mask-image: linear-gradient(black 62%, transparent 98%);
+  }
+  .library:has([inert]) .interior {
+    width: max(100vw, 177.58dvh);
+    top: 43dvh;
+    mask-image: none;
+  }
+  .library::before { background: linear-gradient(transparent 33dvh, #160c14cb 50dvh, #150d13 76dvh) }
+  .library #catalogue { width: 100% }
+  .library h1 { font-size: clamp(2rem, 7vw, 3rem) }
+  .library small { margin: 0 0 1.5dvh }
+  .library ul { max-height: 26dvh }
+  .library .book { padding-block: .7rem }
+  .library .leave { margin-top: 2dvh }
+}
+@media (max-height: 620px) and (max-width: 660px) {
+  .library { padding-block: 39dvh 2dvh }
+  .library small { margin-bottom: .3rem }
+  .library .book { padding-block: .45rem }
+  .library .leave { margin-top: .4rem }
+}
+@media (min-width: 661px) and (min-aspect-ratio: 1/1) and (max-width: 1050px) {
+  .library #catalogue { width: 38vw }
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 661px) and (max-height: 600px) {
+  .library { padding-block: 4rem 1rem }
+  .library h1 { font-size: 2rem }
+  .library small { margin: 0 0 .35rem }
+  .library .book { padding-block: .45rem }
+  .library .leave { margin-top: .45rem }
+  .library ul { max-height: max(5rem, 100dvh - 17rem) }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(.library) header, .library #catalogue, .library::before, .library .canvas img:not(:first-child) { transition: none }
+}

@@ -1,0 +1,55 @@
+<button id="view" hidden aria-controls="catalogue" aria-expanded="true" aria-label="隐藏目录">
+  <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+    <path d="M2 12 Q12 -2 22 12 Q12 26 2 12Z"/>
+    <circle cx="12" cy="12" r="3.5"/>
+    <path class="slash" d="M3 3L21 21"/>
+  </svg>
+  <span>隐藏目录</span>
+</button>
+<script>
+  const view = document.querySelector<HTMLButtonElement>('#view')!;
+  const catalogue = document.querySelector<HTMLElement>('#catalogue')!;
+  const header = document.querySelector('header')!;
+  function setVisible(visible: boolean) {
+    header.inert = catalogue.inert = !visible;
+    const label = visible ? '隐藏目录' : '显示目录';
+    view.setAttribute('aria-expanded', String(visible));
+    view.setAttribute('aria-label', label);
+    view.querySelector('span')!.textContent = label;
+  }
+  view.hidden = false;
+  view.addEventListener('click', () => setVisible(catalogue.inert));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && catalogue.inert) setVisible(true);
+  });
+</script>
+
+<style>
+  #view:not([hidden]) {
+    position: absolute;
+    font: .85rem/1.7 system-ui;
+    letter-spacing: .08em;
+    bottom: 3vh;
+    right: var(--edge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    min-height: 44px;
+    min-width: 44px;
+    text-shadow: 0 1px 4px #000;
+    background: #030c207d;
+    border-radius: 2rem;
+    padding: .4rem 1rem;
+    color: white;
+  }
+  #view:hover { color: var(--gold); background: #030c20bc }
+  #view[aria-expanded="true"] .slash { display: none }
+  @media (max-aspect-ratio: 1/1), (max-width: 660px) {
+    #view:not([hidden]) { bottom: 4dvh; padding: .5rem }
+    #view span { display: none }
+  }
+  @media (max-height: 600px) {
+    #view:not([hidden]) { bottom: 1rem }
+  }
+</style>

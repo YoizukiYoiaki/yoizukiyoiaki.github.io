@@ -1,0 +1,136 @@
+---
+import { getCollection } from 'astro:content';
+import Page from '../layouts/Page.astro';
+import CatalogueToggle from '../components/CatalogueToggle.astro';
+import '../styles/library.css';
+
+const posts = (await getCollection('posts', ({ data }) => data.sections.includes('literature')))
+  .sort((a, b) => +b.data.date - +a.data.date);
+const demo = import.meta.env.DEV && !posts.length;
+const works = demo ? [
+  { title: '月光抵达书桌之前', genre: '小说', painting: '/study-empty.webp', slug: '' },
+  { title: '海风经过第七级石阶', genre: '诗歌', painting: '/coast.webp', slug: '' },
+  { title: '夏日将尽', genre: '小说', painting: '', slug: '' }
+] : posts.map(({ data }) => ({ ...data, genre: data.genre || '其他' }));
+const genres = [...new Set(works.map(work => work.genre))];
+---
+<Page title="文学创作">
+  <main class="library">
+    <div class="interior">
+      <img src="/library/room.webp" alt="住宅地下的藏书室，壁炉旁的墙上挂着一幅画。" fetchpriority="high" />
+      <div class="canvas">
+        <img src="/library/summer.webp" alt="夏日白昼的海崖观星台" />
+      </div>
+    </div>
+    <div id="catalogue">
+      <h1>文学创作</h1>
+      <small lang="en">PRIVATE LIBRARY</small>
+      <section aria-label="藏书目录">
+        <div class="shelves">
+          <div role="group" aria-label="按体裁筛选" hidden>
+            <button data-genre="">全部</button>
+            {genres.map(genre => <button data-genre={genre}>{genre}</button>)}
+          </div>
+          <span role="status">{demo && '示例 · '}共 <b>{works.length}</b> 部</span>
+        </div>
+        <ul>
+          {works.map(({ title, genre, painting, slug }, i) => (
+            <li data-kind={genre}>
+              <button class="book" data-painting={painting} aria-pressed="false" aria-label={'选取《' + title + '》'}>
+                <i aria-hidden="true">{String(i + 1).padStart(2,'0')}</i>
+                <span>{title}</span>
+                <em>{genre}</em>
+              </button>
+              {slug && <a class="read" href={'/posts/' + slug + '/'} aria-label={'阅读《' + title + '》'}>阅读 →</a>}
+            </li>
+          ))}
+        </ul>
+        {!works.length && <p>暂未收录作品。</p>}
+      </section>
+      <a class="leave" href="/#menu">←　返回四区菜单</a>
+    </div>
+    <CatalogueToggle />
+  </main>
+</Page>
+
+<script>
+  const canvas = document.querySelector<HTMLElement>('.canvas')!;
+  const summer = canvas.querySelector('img')!;
+  const books = [...document.querySelectorAll<HTMLButtonElement>('.book')];
+  const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-genre]')];
+  let chosen: HTMLButtonElement | undefined;
+  let requested = '';
+  let revision = 0;
+
+  // 新图解码后才淡入。快速滑过书目时丢弃过期请求，底层始终保留夏日海崖。
+  async function show(book?: HTMLButtonElement) {
+    const url = book?.dataset.painting || '';
+    if (requested === url) return;
+    requested = url;
+    const ticket = ++revision;
+    const next = new Image();
+    if (url) {
+      next.src = url;
+      next.alt = '《' + book!.querySelector('span')!.textContent + '》的画作';
+      try { await next.decode() } catch {
+        if (ticket === revision) void show();
+        return;
+      }
+    }
+    if (ticket !== revision) return;
+    const old = [...canvas.querySelectorAll('img:not(:first-child)')];
+    summer.setAttribute('aria-hidden', String(!!url));
+    for (const image of old) {
+      image.setAttribute('aria-hidden', 'true');
+      if (!url) image.classList.remove('current');
+    }
+    // 两部作品之间直接叠化，等上层完全显现再移除下层。
+    if (url) {
+      canvas.append(next);
+      next.getBoundingClientRect();
+      next.classList.add('current');
+    }
+    const fading = url ? [next] : old;
+    await Promise.allSettled(fading.flatMap(image => image.getAnimations().map(a => a.finished)));
+    old.forEach(image => image.remove());
+  }
+
+  function select(book?: HTMLButtonElement) {
+    chosen = book;
+    for (const item of books) item.setAttribute('aria-pressed', String(item === chosen));
+    void show(chosen);
+  }
+
+  let restore = 0;
+  function preview(book: HTMLButtonElement) {
+    cancelAnimationFrame(restore);
+    void show(book);
+  }
+  function leave() {
+    cancelAnimationFrame(restore);
+    restore = requestAnimationFrame(() => void show(chosen));
+  }
+  for (const book of books) {
+    book.onpointerenter = e => { if (e.pointerType !== 'touch') preview(book) };
+    book.onpointerleave = leave;
+    book.onfocus = () => preview(book);
+    book.onblur = leave;
+    book.onclick = () => select(book === chosen ? undefined : book);
+  }
+
+  function filter(active: HTMLButtonElement) {
+    for (const button of filters) button.setAttribute('aria-pressed', String(button === active));
+    const genre = active.dataset.genre;
+    let count = 0;
+    for (const book of books) {
+      const row = book.closest('li')!;
+      row.hidden = !!genre && row.dataset.kind !== genre;
+      if (!row.hidden) count++;
+    }
+    document.querySelector('.shelves b')!.textContent = String(count);
+    select();
+  }
+  for (const button of filters) button.onclick = () => filter(button);
+  filter(filters[0]);
+  filters[0].parentElement!.hidden = filters.length < 3;
+</script>
