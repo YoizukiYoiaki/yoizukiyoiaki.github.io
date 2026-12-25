@@ -13,6 +13,7 @@ export async function getStaticPaths() {
         data, entry,
         chapter: {
           seriesUid: data.uid, slug: entry.data.slug, title: entry.data.title,
+          catalogue: chapters.map(({entry}) => entry.data.slug).join(' '),
           directory: href + '#chapters', previous: chapters[i-1]?.href, next: chapters[i+1]?.href
         }
       }

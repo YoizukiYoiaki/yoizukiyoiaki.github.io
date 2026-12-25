@@ -3,6 +3,7 @@ interface Progress {
   paragraph: number;
   offset: number;
   percent: number;
+  knownLatest?: string;
 }
 
 export function progressKey(uid: string) {
@@ -22,6 +23,7 @@ export function readProgress(key: string): Progress | null {
 export function trackReading(story: HTMLElement) {
   const key = progressKey(story.dataset.series!);
   const chapter = story.dataset.chapter!;
+  const catalogue = story.dataset.catalogue!.split(' ');
   const paragraphs = [...story.querySelectorAll<HTMLElement>(':scope > p')];
   if (!paragraphs.length) return;
 
@@ -32,7 +34,8 @@ export function trackReading(story: HTMLElement) {
     if (saved?.chapter === chapter) {
       const target = paragraphs[Math.min(saved.paragraph, paragraphs.length - 1)];
       const rect = target.getBoundingClientRect();
-      scrollBy(0, rect.top + saved.offset * rect.height);
+      if (saved.percent === 100) story.scrollIntoView({ block: 'end' });
+      else scrollBy(0, rect.top + saved.offset * rect.height);
     }
   }
 
@@ -49,7 +52,8 @@ export function trackReading(story: HTMLElement) {
     // 回到页首使用返回链接时，保留此前的阅读位置。
     if (scrollY <= 0) return;
     const first = paragraphs[0].getBoundingClientRect();
-    if (first.top > first.height) return;
+    const finished = story.getBoundingClientRect().bottom <= innerHeight + 1;
+    if (!finished && first.top > first.height) return;
     let low = 0, high = paragraphs.length - 1;
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
@@ -58,10 +62,13 @@ export function trackReading(story: HTMLElement) {
     }
     const rect = paragraphs[low].getBoundingClientRect();
     const range = Math.max(1, story.offsetHeight - innerHeight);
+    // 初次阅读记住当前目录末章。此后只在实际阅读新增章节时推进标记。
+    const known = catalogue.indexOf(readProgress(key)?.knownLatest ?? '');
     const progress: Progress = {
       chapter, paragraph: low,
+      knownLatest: known < 0 ? catalogue.at(-1) : catalogue[Math.max(known, catalogue.indexOf(chapter))],
       offset: Math.max(-1, Math.min(1, -rect.top / rect.height)),
-      percent: Math.min(100, Math.max(0, Math.round(-first.top / range * 100)))
+      percent: finished ? 100 : Math.min(99, Math.max(0, Math.round(-first.top / range * 100)))
     };
     try { localStorage.setItem(key, JSON.stringify(progress)); } catch { /* 无存储权限 */ }
   }

@@ -5,7 +5,7 @@ import DialogueControls from './DialogueControls.astro';
 
 interface Props {
   data: Pick<CollectionEntry<'posts'>['data'], 'slug' | 'title' | 'titleBreak' | 'author' | 'genre' | 'status' | 'form' | 'colophon'>;
-  chapter?: {seriesUid: string; slug: string; title: string; directory: string; previous?: string; next?: string};
+  chapter?: {seriesUid: string; slug: string; title: string; catalogue: string; directory: string; previous?: string; next?: string};
   hasAfterword?: boolean;
   afterword?: CollectionEntry<'afterwords'>['data'];
 }
@@ -45,7 +45,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       )}
       <div class="rule" aria-hidden="true">✦</div>
     </div>
-    <div class="story" id="story" data-series={chapter?.seriesUid} data-chapter={chapter?.slug}><slot /></div>
+    <div class="story" id="story" data-series={chapter?.seriesUid} data-chapter={chapter?.slug} data-catalogue={chapter?.catalogue}><slot /></div>
     <DialogueControls />
     {afterword ? (
       <p class="colophon">{afterword.sample && <small>示例稿</small>}{data.author}</p>
