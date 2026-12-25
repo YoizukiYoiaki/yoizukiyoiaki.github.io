@@ -4,6 +4,9 @@ slug: moonlight
 title: 今晚的月光，走了多久？（示例）
 date: 2026-12-24
 sections: [academic, miscellany]
+magazine:
+  column: 知识漫游
+  lead: 月光落在窗台上的那一刻，我们看见的是多久以前的月亮？
 subjects: [physics, astronomy]
 tags: [光速]
 ---

@@ -1,0 +1,113 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { subjectLabel } from '../data/subjects';
+import WorkTitle from './WorkTitle.astro';
+
+interface Props { posts: CollectionEntry<'posts'>[]; title: string }
+const { posts, title } = Astro.props;
+// 目录已按日期倒序排列。多篇同时标为主打时，取最新一篇。
+const feature = posts.find(p => p.data.magazine?.featured) ?? posts[0];
+const others = posts.filter(p => p !== feature);
+const data = feature?.data;
+const date = data?.date.toISOString().slice(0, 10);
+const sample = data?.title.endsWith('（示例）');
+const topics = data ? [...new Set([...data.subjects.map(subjectLabel), ...data.tags])] : [];
+---
+<div class="magazine">
+  <h1>{title}<span lang="en">MISCELLANY</span></h1>
+  {data && date ? (
+    <section aria-label="本期特写">
+      <div class="kicker">
+        <span aria-hidden="true">✦</span> 本期特写
+        <time datetime={date}>{date.replaceAll('-', '.')}</time>
+      </div>
+      <a class="feature" href={'/posts/' + data.slug + '/'}>
+        <h2><WorkTitle title={data.title.replace(/（示例）$/, '')} titleBreak={data.titleBreak} /></h2>
+        {data.magazine?.lead && <p>{data.magazine.lead}</p>}
+        <div class="topics">
+          {data.magazine?.column && <strong>{data.magazine.column}</strong>}
+          {topics.map(topic => <span>{topic}</span>)}
+          {sample && <span>示例</span>}
+        </div>
+        <span class="read">开始阅读 <span aria-hidden="true">⟶</span></span>
+      </a>
+    </section>
+  ) : <p>暂未收录文章。</p>}
+  {others.length > 0 && (
+    <section class="archive" aria-label="更多文章">
+      <h2>更多文章</h2>
+      <ul>
+        {others.map(({data}) => {
+          const published = data.date.toISOString().slice(0,10);
+          return <li>
+            <a href={'/posts/' + data.slug + '/'}>
+              <time datetime={published}>{published.replaceAll('-', '.')}</time>
+              <span>{data.title}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>;
+        })}
+      </ul>
+    </section>
+  )}
+</div>
+
+<style>
+  .magazine { overflow-wrap: anywhere; max-height: 66dvh; overflow: auto; scrollbar-width: thin; scrollbar-color: #c4d0ed88 transparent }
+  h1, h2, p, ul { margin: 0 }
+  h1, .kicker, .topics, .read, .archive h2 { display: flex; align-items: center; gap: .85rem }
+  h1 {
+    font-size: clamp(1.45rem, 2.1vw, 2.5rem);
+    letter-spacing: .2em;
+    padding-bottom: .65rem;
+    border-bottom: 1px solid #e0e5ff70;
+  }
+  h1 span { font: .72rem Georgia, serif; letter-spacing: .28em; color: var(--gold) }
+  .kicker, .archive h2 {
+    color: var(--gold);
+    font: .9rem/1.6 system-ui;
+    letter-spacing: .18em;
+    margin: clamp(1.35rem, 4vh, 3rem) 0 .7rem;
+  }
+  .kicker span { font-size: 1.1em }
+  time { display: inline; margin: 0; font: .84rem Georgia, serif; letter-spacing: .09em; color: #d3ddf4 }
+  .kicker time { margin-left: auto }
+  a { display: block; outline-offset: -2px }
+  .feature h2 {
+    font-size: clamp(2rem, 3.1vw, 3.7rem);
+    line-height: 1.34;
+    font-weight: 400;
+    letter-spacing: .065em;
+    text-wrap: balance;
+  }
+  p { margin-top: 1rem; font-size: clamp(1rem, 1.2vw, 1.3rem); line-height: 1.85; color: #e0e8f8; text-wrap: pretty }
+  .topics { flex-wrap: wrap; gap: .45em 1em; font: .85rem/1.5 system-ui; color: #c5d3ed; letter-spacing: .08em; margin-top: 1rem }
+  .topics:empty { display: none }
+  strong { color: var(--gold); font-weight: normal; border-right: 1px solid #e0e5ff70; padding-right: 1em }
+  .read { width: fit-content; margin-top: 1.25rem; min-height: 44px; color: var(--gold); letter-spacing: .16em; border-bottom: 1px solid currentColor }
+  .read span { font-size: 1.35rem; line-height: 1 }
+  .archive h2 { margin-top: 1.25rem }
+  .archive h2::after { content: ""; height: 1px; background: #e0e5ff55; flex: 1 }
+  ul { list-style: none; padding: 0 }
+  li a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .85rem; min-height: 44px; padding: .55rem 0; line-height: 1.5 }
+  @media (max-aspect-ratio: 1/1), (max-width: 660px) {
+    .magazine { max-height: 38dvh }
+    h1 { font-size: 1.22rem; padding-bottom: .35rem }
+    h1 span { font-size: .63rem }
+    .feature h2 { font-size: clamp(1.4rem, 6vw, 2.25rem); letter-spacing: .03em }
+    .kicker, .archive h2 { font-size: .8rem; margin: .75rem 0 .4rem }
+    p { font-size: .96rem; line-height: 1.6; margin-top: .55rem; text-wrap: balance }
+    .topics, .read { margin-top: .55rem }
+    li a { font-size: 1rem }
+  }
+  @media (max-height: 600px) {
+    .magazine { max-height: min(58dvh, 100dvh - 9rem) }
+    h1 { font-size: 1.1rem; padding-bottom: .2rem }
+    .feature h2 { font-size: 1.4rem }
+    .kicker, p, .topics, .read { margin: .35rem 0 0 }
+    p { font-size: .92rem; line-height: 1.5 }
+  }
+  @media (orientation: portrait) and (max-height: 600px) {
+    .magazine { max-height: 39dvh }
+  }
+</style>

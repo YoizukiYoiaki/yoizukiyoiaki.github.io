@@ -11,6 +11,7 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-as
 - 从首页进入学术区时，按 src/data/scenes.ts 的 studyScenes 等概率抽取一张图，允许连续重复。可直接打开 /academic/?study=reading 预览窗边读书，另有 empty（无人）、writing（回眸）、sleeping（熟睡）。直接打开 /academic/ 默认显示回眸。
 - 目录可独立滚动，右下角眼睛按钮可隐藏或显示界面，按 Esc 也可恢复。正文将书房参数转存到浏览器当前历史项，地址栏恢复正文直链。刷新、后退和从正文返回学术区均保留本次书房。禁用 JavaScript 时使用固定的回眸图。
 - 06.5.3 杂学研究与书房共用 src/components/SceneCatalogue.astro。文章的 sections 包含 miscellany 即可收录。从首页进入时等概率抽取四种天文台场景，允许连续重复。直接打开 /miscellany/ 默认无人，预览可用 ?dome=empty（无人）、observe（远星观测）、gaze（仰望星海）、research（深夜研究）。返回目录、后退和刷新保留原场景。
+- 06.5.4 杂学目录见 src/components/Magazine.astro。默认以最新文章为「本期特写」，其余文章按日期倒序显示，只有一篇时省略「更多文章」。在文章头部可选填 `magazine: { column: 知识漫游, lead: 一句话导语, featured: true }`。三个字段均可省略。多篇标为主打时优先展示其中最新的一篇。单篇不编号。
 - 示例笔记仅用于测试。画廊目录暂为空。没有配置远程仓库或自动部署。私人资料、原始 CG 和未发表稿件留在仓库外。
 - 06.3 学术正文见 src/components/AcademicReader.astro 和 src/styles/reader.css。sections 包含 academic 的文章共用阅读界面。二、三级标题合计至少两个时显示折叠目录。字号仅在当前页面生效，独立长公式可以横向滚动。
 

@@ -12,6 +12,11 @@ const posts = defineCollection({
     titleBreak: z.number().int().positive().optional(),
     date: z.coerce.date(),
     sections: z.array(z.enum(sections.map(s => s.id))).min(1),
+    magazine: z.object({
+      featured: z.boolean().optional(),
+      column: z.string().trim().min(1).optional(),
+      lead: z.string().trim().min(1).optional()
+    }).optional(),
     genre: z.enum(literaryGenres).optional(),
     author: z.string().trim().min(1).optional(),
     form: z.string().trim().min(1).optional(),
