@@ -97,6 +97,11 @@ export function trackReading(story: HTMLElement) {
     lastWidth = story.clientWidth;
     lastY = scrollY;
   });
+  // 排版改变引起的滚动不算阅读，下一次正常滚动仍需按新宽度保存。
+  story.addEventListener('reader-layout', () => {
+    lastWidth = story.clientWidth;
+    lastY = scrollY;
+  });
   window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) save();

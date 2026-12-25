@@ -1,0 +1,111 @@
+---
+const groups = [
+  {key: 'font', label: '字体', choices: [['song','宋体'], ['hei','黑体'], ['kai','楷体']]},
+  {key: 'width', label: '正文宽度', choices: [['narrow','窄'], ['standard','标准'], ['wide','宽']]},
+];
+---
+<dialog id="reader-settings" aria-labelledby="settings-title" autofocus>
+  <div class="sheet">
+    <div class="heading">
+      <h2 id="settings-title"><span aria-hidden="true">✦</span> 阅读设置</h2>
+      <button type="button" id="done-settings" aria-label="关闭阅读设置">×</button>
+    </div>
+    <h3>文字</h3>
+    {['字号','行距'].map((label,i) => (
+      <div class="setting" role="group" aria-label={label}>
+        <span>{label}</span>
+        <div class="stepper" data-stepper={i ? 'leading' : 'size'}>
+          <button aria-label={'减小'+label}>−</button>
+          <output></output>
+          <button aria-label={'增大'+label}>＋</button>
+        </div>
+      </div>
+    ))}
+    {groups.map(({key,label,choices}) => (
+      <div class="setting" role="group" aria-label={label}>
+        <span>{label}</span>
+        <div class="choices" data-choice={key}>
+          {choices.map(([value,name]) => <button value={value} aria-pressed="false">{name}</button>)}
+        </div>
+      </div>
+    ))}
+    <h3>场景</h3>
+    <div class="setting">
+      <span>藏书室背景</span>
+      <button id="scene-mode" role="switch" aria-label="藏书室背景" aria-checked="true"><span></span></button>
+    </div>
+    <div class="setting blur-row">
+      <label for="room-blur">模糊程度</label>
+      <div class="blur-control">
+        <input id="room-blur" type="range" min="0" max="12" step="1" value="3" />
+        <output for="room-blur" id="blur-value">3 px</output>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="reset-settings">恢复默认</button>
+      <button id="finish-settings">完成　✓</button>
+    </div>
+  </div>
+</dialog>
+<style>
+  dialog {
+    --gold: #ffda9c;
+    color: #f4e3d3;
+    background: linear-gradient(145deg, #32212bf9, #1c131dfc 70%);
+    border: 1px solid #edc88b55;
+    border-radius: 12px;
+    padding: 0;
+    width: 21rem;
+    max-width: 100%;
+    max-height: 94dvh;
+    inset: 0 2vw 0 auto;
+    margin: auto 0;
+    font: 1rem/1.5 "Songti SC", SimSun, serif;
+    box-shadow: 0 14px 60px #10091199;
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop { background: #0d060d24 }
+  .sheet { padding: 1rem 1.4rem }
+  .heading, .setting, .actions { display: flex; align-items: center; justify-content: space-between }
+  .heading { padding-bottom: .4rem }
+  h3 { display: flex; align-items: center; gap: .75rem; margin: .4rem 0 0; color: var(--gold); font-size: .82rem; font-weight: 400; letter-spacing: .18em }
+  h3::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg,#ffda9c55,#ffda9c12) }
+  h2 { margin: 0; font-size: 1.13rem; font-weight: normal; letter-spacing: .15em }
+  h2 span { color: var(--gold); font-size: .85em }
+  button { min-height: 44px; padding: 0; min-width: 44px }
+  button:disabled { opacity: .4; cursor: default }
+  #done-settings { margin-right: -.7rem; font: 1.5rem Georgia; color: #eed7c1 }
+  dialog:focus { outline: none }
+  button:focus-visible { outline: 1px solid var(--gold); outline-offset: -2px }
+  .setting { min-height: 3.25rem }
+  .setting > span, .setting label { color: #dfc8ba; font-size: .94rem; letter-spacing: .06em }
+  .stepper, .choices { width: 68%; display: grid; align-items: center; grid-template-columns: repeat(3, 1fr) }
+  .stepper { grid-template-columns: 44px 1fr 44px; text-align: center; font: 1rem Georgia, serif }
+  .stepper button { font-size: 1.15rem; color: var(--gold) }
+  .choices button { font-size: .93rem; color: #e3cbbb; border-bottom: 1px solid #dfc8ba33 }
+  .choices [aria-pressed="true"] { color: var(--gold); border-color: currentColor; background: linear-gradient(transparent,#eaba7317) }
+  [value="hei"] { font-family: var(--hei) }
+  [value="kai"] { font-family: var(--kai) }
+  #scene-mode { display: flex; align-items: center; justify-content: flex-end }
+  #scene-mode span { display: flex; align-items: center; width: 2.45rem; height: 1.3rem; border-radius: 1rem; border: 1px solid #dfc8ba77; padding: 3px }
+  #scene-mode span::after { content: ""; background: currentColor; border-radius: 50%; width: .8rem; height: .8rem }
+  #scene-mode[aria-checked="true"] span { justify-content: flex-end; background: #f5c98722; color: var(--gold); border-color: currentColor }
+  .blur-control { width: 68%; display: grid; grid-template-columns: 1fr 3.1rem; align-items: center }
+  #room-blur { width: 100%; min-width: 0; margin: 0; height: 44px; cursor: pointer; accent-color: var(--gold); touch-action: pan-y }
+  #blur-value { font: .9rem Georgia, serif; color: var(--gold); text-align: right }
+  .blur-row:has(:disabled) { opacity: .5 }
+  #room-blur:disabled { cursor: default }
+  .actions { border-top: 1px solid #ffda9c45; padding-top: .5rem; margin-top: .4rem; color: var(--gold) }
+  #reset-settings { color: #dfc8ba; font-size: .88rem }
+  @media (max-width: 1279px) {
+    dialog { width: min(100%, 31rem); inset: auto 0 0; margin: 0 auto; max-height: 72dvh; border-radius: 16px 16px 0 0 }
+    .sheet { padding: .5rem min(6vw, 2rem) calc(.4rem + env(safe-area-inset-bottom)) }
+    .setting { min-height: 44px }
+    .heading, .actions { margin: 0; padding: .18rem 0 }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: appear .18s ease-out }
+    @keyframes appear { from { opacity: 0; transform: translateY(.7rem) } }
+  }
+  @media (max-height: 640px) { dialog { max-height: 85dvh } }
+</style>

@@ -133,6 +133,9 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
     color: var(--ink);
   }
   .fiction { width: min(38em, 88%); margin: auto; padding: clamp(.5rem, 2vh, 1.5rem) 0 3rem }
+  .fiction[data-width="narrow"] { width: min(30em, 78%) }
+  .fiction[data-width="wide"] { width: min(48em, 92%) }
+  .fiction[data-width="wide"] :global(.commentary:not([open]) > summary) { right: max(-3.2rem, -4vw) }
   a, .byline, .colophon {
     font-size: .95rem;
     color: var(--secondary);
@@ -174,8 +177,9 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
   }
   .rule::after { transform: scaleX(-1) }
   .story {
-    font-size: clamp(1.125rem, 1rem + .3vw, 1.25rem);
-    line-height: 1.9;
+    font-size: var(--reader-size, clamp(1.125rem, 1rem + .3vw, 1.25rem));
+    line-height: var(--reader-leading, 1.9);
+    font-family: var(--reader-font, inherit);
     line-break: strict;
     overflow-wrap: anywhere;
   }

@@ -1,4 +1,5 @@
 ---
+import ReadingSettings from './ReadingSettings.astro';
 interface Props {
   back: string;
   label: string;
@@ -32,10 +33,7 @@ const { back, label, chapter } = Astro.props;
         <span aria-hidden="true">✦</span> 副音轨<small hidden>示例</small>
         <span class="track-state">关</span>
       </button>
-      <button id="scene-mode" aria-pressed="true" title="切换藏书室与暗色背景">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11a9 9 0 0 1 18 0v10ZM12 2v19M3 12h18M5 6l7 6 7-6" /></svg>
-        场景<span class="state">开</span>
-      </button>
+      <button id="open-settings" aria-label="阅读设置" aria-haspopup="dialog" aria-controls="reader-settings" title="文字与场景设置"><span aria-hidden="true">Aa</span>设置</button>
       <button id="fullscreen" aria-keyshortcuts="F" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
         <span>全屏</span>
@@ -46,16 +44,20 @@ const { back, label, chapter } = Astro.props;
       </button>
     </div>
   </div>
+  <ReadingSettings />
 </div>
 <script>
-  import { readingRange } from '../scripts/reading-progress';
+  import { readingRange, trackReading } from '../scripts/reading-progress';
+  import { setupReadingSettings } from '../scripts/reading-settings';
   const tools = document.querySelector<HTMLElement>('.reader-tools')!;
   const menu = document.getElementById('reader-menu')!;
   const opener = document.getElementById('open-reader')!;
-  const scene = document.getElementById('scene-mode')!;
   const full = document.getElementById('fullscreen')!;
-  const sceneKey = 'yoizuki:reader:scene';
   const story = document.getElementById('story')!;
+  const settings = document.querySelector<HTMLDialogElement>('#reader-settings')!;
+  setupReadingSettings(story, settings);
+  // 必须先恢复字体、字号和正文宽度，再按段落恢复阅读进度。
+  if (story.dataset.chapter) trackReading(story);
   const range = menu.querySelector<HTMLInputElement>('input[type="range"]')!;
   const output = menu.querySelector('output')!;
   let seekY: number | undefined;
@@ -74,18 +76,6 @@ const { back, label, chapter } = Astro.props;
   };
   new ResizeObserver(() => { if (!menu.inert) updatePosition(); }).observe(story);
   window.addEventListener('resize', () => { if (!menu.inert) updatePosition(); });
-
-  function setScene(on: boolean) {
-    scene.setAttribute('aria-pressed', String(on));
-    scene.querySelector('.state')!.textContent = on ? '开' : '关';
-    tools.classList.toggle('plain', !on);
-  }
-  try { setScene(localStorage.getItem(sceneKey) !== 'off'); } catch {}
-  scene.onclick = () => {
-    const on = scene.getAttribute('aria-pressed') !== 'true';
-    setScene(on);
-    try { localStorage.setItem(sceneKey, on ? 'on' : 'off'); } catch {}
-  };
 
   let previous: HTMLElement | null = null;
   function show(open: boolean, keyboard = false) {
@@ -115,7 +105,7 @@ const { back, label, chapter } = Astro.props;
     full.querySelector('span')!.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
   });
 
-  const interactive = 'a, button, input, textarea, select, label, details, [contenteditable], [role="button"]';
+  const interactive = 'a, button, input, textarea, select, label, details, dialog, [contenteditable], [role="button"]';
   let selecting = false;
   document.addEventListener('pointerdown', () => {
     selecting = !window.getSelection()?.isCollapsed;
@@ -129,6 +119,13 @@ const { back, label, chapter } = Astro.props;
     if (!menu.inert && !window.getSelection()?.isCollapsed) show(false);
   });
   document.addEventListener('keydown', event => {
+    if (settings.open) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        settings.close();
+      }
+      return;
+    }
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target !== range && event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
     if (event.target !== range && !menu.inert && window.getSelection()?.isCollapsed) {
@@ -143,24 +140,38 @@ const { back, label, chapter } = Astro.props;
     if (event.key.toLowerCase() === 'f' && !full.hidden) toggleFullscreen();
   });
   window.addEventListener('scroll', () => {
-    if (!menu.inert && scrollY !== seekY) show(false);
+    if (!settings.open && !menu.inert && scrollY !== seekY) show(false);
     seekY = undefined;
   }, {passive: true});
   window.addEventListener('pagehide', () => show(false));
 </script>
 <style>
   .reader-tools { height: 44px; color: var(--secondary); font-size: .95rem; letter-spacing: .1em }
-  :global(.fiction) { isolation: isolate }
+  :global(.fiction) {
+    isolation: isolate;
+    --hei: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    --kai: KaiTi, STKaiti, "Kaiti SC", "BiauKai", serif;
+  }
+  .reader-tools:has(dialog[open]) #reader-menu { visibility: hidden; opacity: 0 }
+  :global(html:has(#reader-settings[open])) { overflow: hidden; scrollbar-gutter: stable }
+  @media (min-width: 1280px) {
+    :global(.fiction:has(#reader-settings[open]) > article) {
+      transform: translateX(min(0px, 48vw - 23rem - 50%));
+    }
+  }
+  #open-settings span { font: 1.2rem Georgia, serif; letter-spacing: .02em }
   .room {
     position: fixed;
     inset: 0;
     z-index: -1;
     pointer-events: none;
     background: url('/library/room.webp') center / cover no-repeat;
+    filter: blur(var(--room-blur, 3px));
+    transform: scale(1.04);
     opacity: .32;
     mask-image: linear-gradient(90deg, black, #0002 calc(50% - 21rem), #0001 50%, #0002 calc(50% + 21rem), black);
   }
-  .plain .room { opacity: 0 }
+  :global(.fiction.plain) .room { opacity: 0 }
   button, a { min-height: 44px; letter-spacing: inherit; padding: 0; white-space: nowrap }
   button:not([hidden]), a { display: inline-flex; align-items: center; gap: .5em }
   svg { width: 1.14em; height: 1.14em; fill: none; stroke: currentColor; stroke-width: 1.5 }
@@ -222,7 +233,6 @@ const { back, label, chapter } = Astro.props;
   }
   .reader-bottom button, .reader-top a { pointer-events: auto; text-shadow: inherit }
   .reader-bottom button[aria-pressed="true"] { color: var(--accent) }
-  .state { font-size: .8em; letter-spacing: 0 }
   @media (max-width: 760px) {
     .ready { --edge: 5vw }
     .room { background-position: 76% center; opacity: .14; mask-image: linear-gradient(black, #0005 36%, #0004 76%, #000a) }
@@ -232,13 +242,17 @@ const { back, label, chapter } = Astro.props;
     .ready .reader-top { padding-block: .5rem 2rem }
     .reader-bottom button:not([hidden]) { gap: .28em; font-size: inherit }
   }
-  @media (max-width: 365px) {
+  @media (max-width: 450px) {
     .ready { --edge: .6rem }
-    #fullscreen svg { display: none }
+    #fullscreen svg, #close-reader svg { display: none }
+    #close-reader { min-width: 44px; justify-content: center }
     #fullscreen { min-width: 44px; justify-content: center }
   }
+  @media (max-width: 365px) {
+    .ready .reader-bottom { gap: .1rem; font-size: .8rem }
+  }
   @media (prefers-reduced-motion: no-preference) {
-    .room { transition: opacity .35s }
+    .room { transition: opacity .25s }
     #reader-menu { transition: opacity .2s, visibility .2s }
   }
 </style>

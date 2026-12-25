@@ -26,7 +26,3 @@ const { Content } = await render(entry);
 <Page title={chapter.title + ' · ' + data.title}>
   <LiteraryReader data={data} chapter={chapter}><Content /></LiteraryReader>
 </Page>
-<script>
-  import { trackReading } from '../../../scripts/reading-progress';
-  trackReading(document.getElementById('story')!);
-</script>
