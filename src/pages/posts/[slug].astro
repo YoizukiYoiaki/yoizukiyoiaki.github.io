@@ -3,20 +3,22 @@ import { getCollection, render } from 'astro:content';
 import Page from '../../layouts/Page.astro';
 import AcademicReader from '../../components/AcademicReader.astro';
 import LiteraryReader from '../../components/LiteraryReader.astro';
+import { getAfterwords } from '../../data/afterwords';
 import { sections } from '../../data/site';
 import 'katex/dist/katex.min.css';
 export async function getStaticPaths() {
   const ids = new Set<string>();
   const paths = new Set<string>();
+  const withAfterword = new Set((await getAfterwords()).map(({post}) => post.id));
   return (await getCollection('posts')).map(post => {
     const {uid, slug} = post.data;
     if (ids.has(uid) || paths.has(slug)) throw new Error('文章编号或网址重复 '+uid+' / '+slug);
     ids.add(uid);
     paths.add(slug);
-    return {params:{slug}, props:{post}};
+    return {params:{slug}, props:{post, hasAfterword: withAfterword.has(post.id)}};
   });
 }
-const {post} = Astro.props;
+const {post, hasAfterword} = Astro.props;
 const {Content, headings} = await render(post);
 const {title,date} = post.data;
 ---
@@ -24,7 +26,7 @@ const {title,date} = post.data;
   {post.data.sections.includes('academic') ? (
     <AcademicReader data={post.data} headings={headings}><Content /></AcademicReader>
   ) : post.data.sections.includes('literature') ? (
-    <LiteraryReader data={post.data}><Content /></LiteraryReader>
+    <LiteraryReader data={post.data} hasAfterword={hasAfterword}><Content /></LiteraryReader>
   ) : <main class="paper">
     <time>{date.toISOString().slice(0,10)}</time>
     <h1>{title}</h1>

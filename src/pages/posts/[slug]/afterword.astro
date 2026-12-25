@@ -1,0 +1,19 @@
+---
+import { render } from 'astro:content';
+import { getAfterwords } from '../../../data/afterwords';
+import Page from '../../../layouts/Page.astro';
+import LiteraryReader from '../../../components/LiteraryReader.astro';
+import 'katex/dist/katex.min.css';
+
+export async function getStaticPaths() {
+  return (await getAfterwords()).map(({ post, afterword }) => ({
+    params: { slug: post.data.slug }, props: { post, afterword }
+  }));
+}
+
+const { post, afterword } = Astro.props;
+const { Content } = await render(afterword);
+---
+<Page title={'《' + post.data.title + '》后记'}>
+  <LiteraryReader data={post.data} afterword={afterword.data}><Content /></LiteraryReader>
+</Page>

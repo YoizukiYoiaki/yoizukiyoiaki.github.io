@@ -24,4 +24,9 @@ const posts = defineCollection({
     path: ['genre'], message: '文学作品需要填写分类'
   })
 });
-export const collections = { posts };
+const afterwords = defineCollection({
+  loader: glob({ pattern: '**/afterword.md', base: './src/content/posts' }),
+  schema: z.object({ sample: z.boolean().default(false) })
+});
+
+export const collections = { posts, afterwords };

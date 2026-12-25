@@ -2,28 +2,60 @@
 import type { CollectionEntry } from 'astro:content';
 import WorkTitle from './WorkTitle.astro';
 
-interface Props { data: CollectionEntry<'posts'>['data'] }
-const { data } = Astro.props;
+interface Props {
+  data: CollectionEntry<'posts'>['data'];
+  hasAfterword?: boolean;
+  afterword?: CollectionEntry<'afterwords'>['data'];
+}
+const { data, hasAfterword, afterword } = Astro.props;
+const storyEnd = '/posts/' + data.slug + '/#afterword';
 ---
-<main class="fiction" data-genre={data.genre}>
-  <a href="/literature/">←　返回藏书室</a>
+<main class="fiction" class:list={{afterword: !!afterword}} data-genre={afterword ? undefined : data.genre}>
+  <a href={afterword ? storyEnd : '/literature/'}>←　{afterword ? '返回正文' : '返回藏书室'}</a>
   <article>
     <div class="frontispiece">
       <svg aria-hidden="true" viewBox="0 0 40 40" width="32" height="32" fill="currentColor">
         <path d="M23 3A17 17 0 1 0 36 28A16 16 0 0 1 23 3Z"/>
         <path d="M29 7Q29 14 35 15Q29 16 29 23Q28 16 23 15Q28 14 29 7Z"/>
       </svg>
-      <div class="edition">{[data.form || data.genre, data.status].filter(Boolean).join('　·　')}</div>
-      <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>
-      {data.author && <div class="byline">{data.author}　著</div>}
+      {afterword ? (
+        <>
+          <h1>后记</h1>
+          <div class="edition" lang="en">AFTERWORD</div>
+          <div class="work">《{data.title}》</div>
+        </>
+      ) : (
+        <>
+          <div class="edition">{[data.form || data.genre, data.status].filter(Boolean).join('　·　')}</div>
+          <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>
+          {data.author && <div class="byline">{data.author}　著</div>}
+        </>
+      )}
       <div class="rule" aria-hidden="true">✦</div>
     </div>
     <div class="story"><slot /></div>
-    {data.colophon && <p class="colophon">{data.colophon}</p>}
+    {afterword ? (
+      <p class="colophon">{afterword.sample && <small>示例稿</small>}{data.author}</p>
+    ) : data.colophon && <p class="colophon">{data.colophon}</p>}
   </article>
+  {hasAfterword && (
+    <div class="next">
+      <div class="rule" aria-hidden="true">✦</div>
+      <a id="afterword" href={'/posts/' + data.slug + '/afterword/'}>阅读作者后记 <span aria-hidden="true">→</span></a>
+    </div>
+  )}
   <footer>
-    <a href="/literature/">←　返回藏书室</a>
-    <a href="#top">回到顶部 ↑</a>
+    {afterword ? (
+      <>
+        <a href={storyEnd}>←　返回正文</a>
+        <a href="/literature/">返回藏书室　→</a>
+      </>
+    ) : (
+      <>
+        <a href="/literature/">←　返回藏书室</a>
+        <a href="#top">回到顶部 ↑</a>
+      </>
+    )}
   </footer>
 </main>
 
@@ -50,6 +82,13 @@ const { data } = Astro.props;
   .edition { margin-top: .7rem; color: var(--accent); font-size: .87rem; letter-spacing: .18em }
   h1 { margin: .85rem 0; font-size: clamp(1.65rem, 4vw, 2.4rem); letter-spacing: .065em; line-height: 1.5 }
   .byline { letter-spacing: .2em }
+  .next { text-align: center }
+  .next .rule { margin-bottom: .9rem }
+  #afterword { color: var(--accent); gap: .8em; font-size: 1.08rem; letter-spacing: .16em; padding: 0 1rem }
+  .afterword h1 { margin: .65rem 0 0; letter-spacing: .36em; padding-left: .36em }
+  .afterword .edition { margin: .25rem 0 1.25rem; font: .76rem/2 Georgia, serif; letter-spacing: .32em }
+  .work { color: var(--secondary); font-size: clamp(.96rem, 3.9vw, 1.12rem); text-wrap: balance }
+  .colophon small { font: .78rem system-ui; color: var(--secondary); margin-right: 1.5em; letter-spacing: .12em }
   .rule {
     display: flex;
     align-items: center;
