@@ -36,14 +36,31 @@ const {title,date} = post.data;
   </main>}
 </Page>
 <script>
-  // 将临时参数转存到当前历史项，刷新后仍能返回原书房，地址栏保留正文直链。
+  import { domeScenes, studyScenes } from '../../data/scenes';
+
+  // 每个正文历史项单独记录来路，清理地址栏后仍能从正文返回原场景。
   const url = new URL(location.href);
-  const study = url.searchParams.get('study') ?? history.state?.study;
-  if (study && study !== 'random') {
-    url.searchParams.delete('study');
-    history.replaceState({ ...history.state, study }, '', url);
-    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="/academic/"]')) {
-      link.search = new URLSearchParams({ study }).toString();
+  for (const [param, section, scenes] of [
+    ['study', 'academic', studyScenes],
+    ['dome', 'miscellany', domeScenes]
+  ] as const) {
+    const key = url.searchParams.get(param) ?? history.state?.[param];
+    if (!key || !Object.hasOwn(scenes, key)) continue;
+    url.searchParams.delete(param);
+    history.replaceState({ ...history.state, [param]: key }, '', url);
+    const target = '/' + section + '/?' + new URLSearchParams({ [param]: key });
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href="/${section}/"]`)) {
+      link.href = target;
     }
+    if (param === 'dome') {
+      const back = document.querySelector<HTMLAnchorElement>('.reader-tools .return');
+      if (back) {
+        back.href = target;
+        back.textContent = '←　返回天文台';
+      }
+      const imprint = document.querySelector('.reader .imprint');
+      if (imprint) imprint.replaceChildren('杂学研究 ', Object.assign(document.createElement('span'), { lang: 'en', textContent: 'MISCELLANY' }));
+    }
+    break;
   }
 </script>

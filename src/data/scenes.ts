@@ -27,3 +27,10 @@ export const studyScenes = {
   reading: scenes['study.reading'],
   sleeping: scenes['study.sleeping']
 };
+
+export const domeScenes = {
+  empty: { src: '/dome-empty.webp', alt: '银河横过敞开的穹顶，台灯照亮无人观测室的星图。' },
+  observe: { src: '/dome-observe.webp', alt: '观测室熄了灯，宵明正俯身透过望远镜观测远星。' },
+  gaze: { src: '/dome-gaze.webp', alt: '宵明双手交握在身后，站在望远镜左侧仰望银河。' },
+  research: { src: '/dome-research.webp', alt: '宵明戴着细框眼镜，在台灯下单手托腮研究电脑上的曲线。' }
+};

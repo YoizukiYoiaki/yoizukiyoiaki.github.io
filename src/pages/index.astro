@@ -52,6 +52,9 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
   for (const entry of document.querySelectorAll<HTMLAnchorElement>('a[href="/academic/"]')) {
     entry.search = '?study=random';
   }
+  for (const entry of document.querySelectorAll<HTMLAnchorElement>('a[href="/miscellany/"]')) {
+    entry.search = '?dome=random';
+  }
 
   const title = document.querySelector<HTMLElement>('#title')!;
   const welcome = document.querySelector<HTMLElement>('#welcome')!;
