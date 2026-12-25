@@ -1,11 +1,12 @@
 const key = 'yoizuki:reader:layout';
 const sceneKey = 'yoizuki:reader:scene';
-const defaults = { size: 0, leading: 19, font: 'song', width: 'standard', blur: 3 };
+const defaults = { size: 0, leading: 19, font: 'song', width: 'standard', blur: 3, theme: 'dusk' };
 
 function loadSettings() {
   const prefs = { ...defaults };
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? '{}');
+    if (['dusk', 'sea', 'ink', 'pine'].includes(stored.theme)) prefs.theme = stored.theme;
     if (Number.isInteger(stored.size) && stored.size >= 14 && stored.size <= 32) prefs.size = stored.size;
     if (Number.isInteger(stored.leading) && stored.leading >= 15 && stored.leading <= 25) prefs.leading = stored.leading;
     if (['song','hei','kai'].includes(stored.font)) prefs.font = stored.font;
@@ -24,6 +25,21 @@ export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogEleme
   const prefs = loadSettings();
   const steppers = [...dialog.querySelectorAll<HTMLElement>('[data-stepper]')];
   const choices = [...dialog.querySelectorAll<HTMLElement>('[data-choice]')];
+  const themes = dialog.querySelectorAll<HTMLButtonElement>('button[data-theme]');
+
+  function applyTheme() {
+    reader.dataset.theme = prefs.theme;
+    for (const button of themes) {
+      button.setAttribute('aria-pressed', String(button.dataset.theme === prefs.theme));
+    }
+  }
+  for (const button of themes) {
+    button.onclick = () => {
+      prefs.theme = button.dataset.theme!;
+      applyTheme();
+      persist();
+    };
+  }
 
   function setScene(on: boolean) {
     reader.classList.toggle('plain', !on);
@@ -47,6 +63,7 @@ export function setupReadingSettings(story: HTMLElement, dialog: HTMLDialogEleme
   blur.onchange = persist;
 
   function render() {
+    applyTheme();
     reader.dataset.width = prefs.width;
     blur.valueAsNumber = prefs.blur;
     previewBlur();

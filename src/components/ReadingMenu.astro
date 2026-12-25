@@ -166,7 +166,7 @@ const { back, label, chapter } = Astro.props;
     z-index: -1;
     pointer-events: none;
     background: url('/library/room.webp') center / cover no-repeat;
-    filter: blur(var(--room-blur, 3px));
+    filter: blur(var(--room-blur, 3px)) var(--room-tone, brightness(1));
     transform: scale(1.04);
     opacity: .32;
     mask-image: linear-gradient(90deg, black, #0002 calc(50% - 21rem), #0001 50%, #0002 calc(50% + 21rem), black);
@@ -188,21 +188,21 @@ const { back, label, chapter } = Astro.props;
     align-items: center;
     padding-inline: var(--edge);
     pointer-events: none;
-    text-shadow: 0 2px 6px #10060c;
+    text-shadow: 0 2px 6px var(--paper);
   }
   .ready .reader-top {
     justify-content: space-between;
     gap: 1rem;
     top: 0;
     padding-block: 2vh 3.5rem;
-    background: linear-gradient(#130b13, #190f19fa calc(2vh + 40px), transparent);
+    background: linear-gradient(var(--paper), var(--veil) calc(2vh + 40px), transparent);
   }
   .reader-bottom {
     bottom: 0;
     justify-content: flex-end;
     gap: clamp(1.5rem, 3vw, 3.5rem);
     padding-block: 4.5rem calc(3vh + env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, #190f19fa 4.5rem, #110a12);
+    background: linear-gradient(transparent, var(--veil) 4.5rem, var(--paper));
   }
   .reader-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .reading-position {
@@ -220,13 +220,14 @@ const { back, label, chapter } = Astro.props;
   .seek:has(:focus-visible) { outline: 1px solid var(--accent); outline-offset: 2px }
   .rail {
     position: absolute; inset: 50% 8px auto; height: 1px; pointer-events: none;
-    background: linear-gradient(to right, var(--accent) var(--read), #e1c8af55 var(--read));
+    background: linear-gradient(to right, var(--accent) var(--read), var(--hairline) var(--read));
   }
   .rail::after {
     content: '✦'; position: absolute; left: var(--read); top: 50%; transform: translate(-50%, -50%);
-    font: 1.1rem/1 serif; color: var(--accent); text-shadow: 0 0 8px #ffb05199;
+    font: 1.1rem/1 serif; color: var(--accent); text-shadow: 0 0 8px var(--accent);
   }
-  .seek:hover .rail::after { color: #fff5dc }
+  .seek:hover .rail::after { color: var(--ink) }
+  .reader-tools :is(a,button):is(:hover,:focus-visible) { color: var(--accent); text-shadow: 0 0 12px var(--hairline) }
   @media (max-width: 1050px) {
     .ready .reader-bottom { flex-wrap: wrap; row-gap: 0 }
     .reading-position { flex-basis: 100%; max-width: none }

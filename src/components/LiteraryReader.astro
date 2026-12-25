@@ -129,9 +129,38 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
     --ink: #f2e6d9;
     --secondary: #e1c8af;
     --accent: #ffda9c;
+    --hairline: color-mix(in srgb, var(--accent) 28%, transparent);
+    --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+    --veil: color-mix(in srgb, var(--paper) 98%, transparent);
+    color-scheme: dark;
     background: radial-gradient(ellipse 60rem 32rem at 50% 0%, var(--glow), transparent), var(--paper);
     color: var(--ink);
   }
+  :global(body:has(.fiction[data-theme="sea"])) {
+    --paper: #101925;
+    --glow: #203952;
+    --ink: #dfe8f2;
+    --secondary: #b7cfe6;
+    --accent: #a7dfff;
+    --room-tone: grayscale(1) sepia(.65) hue-rotate(165deg) saturate(1.75);
+  }
+  :global(body:has(.fiction[data-theme="ink"])) {
+    --paper: #101011;
+    --glow: #1b1b1d;
+    --ink: #d8d8d8;
+    --secondary: #b7b7bc;
+    --accent: #ededf0;
+    --room-tone: grayscale(1) brightness(.65);
+  }
+  :global(body:has(.fiction[data-theme="pine"])) {
+    --paper: #101b18;
+    --glow: #213b31;
+    --ink: #dfe8dc;
+    --secondary: #b8d2c2;
+    --accent: #b4e7c1;
+    --room-tone: grayscale(1) sepia(.65) hue-rotate(92deg) saturate(1.4);
+  }
+  .fiction ::selection { background: color-mix(in srgb, var(--accent) 30%, var(--paper)); color: var(--ink) }
   .fiction { width: min(38em, 88%); margin: auto; padding: clamp(.5rem, 2vh, 1.5rem) 0 3rem }
   .fiction[data-width="narrow"] { width: min(30em, 78%) }
   .fiction[data-width="wide"] { width: min(48em, 92%) }
@@ -196,7 +225,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
     display: flex;
     justify-content: space-between;
     margin-top: 2rem;
-    border-top: 1px solid #efcfa943;
+    border-top: 1px solid var(--hairline);
     padding-top: 1rem;
   }
   @media (max-width: 600px) {
