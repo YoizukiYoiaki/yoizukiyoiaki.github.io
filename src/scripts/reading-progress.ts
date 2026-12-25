@@ -20,6 +20,18 @@ export function readProgress(key: string): Progress | null {
   return null;
 }
 
+// 菜单和书签共用正文起止位置，排除扉页、后记入口及页尾导航。
+export function readingRange(story: HTMLElement) {
+  const rect = story.getBoundingClientRect();
+  const end = Math.max(0, scrollY + rect.bottom - innerHeight);
+  // 短文可能连同扉页才超过一屏，此时从页首定位到正文末尾。
+  const start = rect.height > innerHeight + 1 ? scrollY + rect.top : 0;
+  const finished = rect.bottom <= innerHeight + 1;
+  const percent = finished ? 100 : Math.min(99, Math.max(0,
+    Math.round((scrollY - start) / Math.max(1, end - start) * 100)));
+  return {start, end, percent};
+}
+
 export function trackReading(story: HTMLElement) {
   const key = progressKey(story.dataset.series!);
   const chapter = story.dataset.chapter!;
@@ -52,8 +64,8 @@ export function trackReading(story: HTMLElement) {
     // 回到页首使用返回链接时，保留此前的阅读位置。
     if (scrollY <= 0) return;
     const first = paragraphs[0].getBoundingClientRect();
-    const finished = story.getBoundingClientRect().bottom <= innerHeight + 1;
-    if (!finished && first.top > first.height) return;
+    const { percent } = readingRange(story);
+    if (percent < 100 && first.top > first.height) return;
     let low = 0, high = paragraphs.length - 1;
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
@@ -61,14 +73,13 @@ export function trackReading(story: HTMLElement) {
       else high = middle;
     }
     const rect = paragraphs[low].getBoundingClientRect();
-    const range = Math.max(1, story.offsetHeight - innerHeight);
     // 初次阅读记住当前目录末章。此后只在实际阅读新增章节时推进标记。
     const known = catalogue.indexOf(readProgress(key)?.knownLatest ?? '');
     const progress: Progress = {
       chapter, paragraph: low,
       knownLatest: known < 0 ? catalogue.at(-1) : catalogue[Math.max(known, catalogue.indexOf(chapter))],
       offset: Math.max(-1, Math.min(1, -rect.top / rect.height)),
-      percent: finished ? 100 : Math.min(99, Math.max(0, Math.round(-first.top / range * 100)))
+      percent
     };
     try { localStorage.setItem(key, JSON.stringify(progress)); } catch { /* 无存储权限 */ }
   }
