@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import WorkTitle from './WorkTitle.astro';
+import DialogueControls from './DialogueControls.astro';
 
 interface Props {
   data: CollectionEntry<'posts'>['data'];
@@ -12,6 +13,10 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
 ---
 <main class="fiction" class:list={{afterword: !!afterword}} data-genre={afterword ? undefined : data.genre}>
   <a href={afterword ? storyEnd : '/literature/'}>←　{afterword ? '返回正文' : '返回藏书室'}</a>
+  <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
+    <span aria-hidden="true">✦</span> 副音轨<small hidden>示例</small>
+    <span class="track-state">关</span>
+  </button>
   <article>
     <div class="frontispiece">
       <svg aria-hidden="true" viewBox="0 0 40 40" width="32" height="32" fill="currentColor">
@@ -33,7 +38,8 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       )}
       <div class="rule" aria-hidden="true">✦</div>
     </div>
-    <div class="story"><slot /></div>
+    <div class="story" id="story"><slot /></div>
+    <DialogueControls />
     {afterword ? (
       <p class="colophon">{afterword.sample && <small>示例稿</small>}{data.author}</p>
     ) : data.colophon && <p class="colophon">{data.colophon}</p>}
@@ -58,6 +64,49 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
     )}
   </footer>
 </main>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.track-switch')!;
+  const notes = [...document.querySelectorAll<HTMLDetailsElement>('.story .commentary')];
+  if (notes.length) {
+    toggle.hidden = false;
+    toggle.querySelector('small')!.hidden = !notes.some(note => note.classList.contains('sample'));
+    const links = document.querySelectorAll<HTMLAnchorElement>('.fiction a[href^="/posts/"]');
+    function change(on: boolean) {
+      toggle.setAttribute('aria-pressed', String(on));
+      toggle.querySelector('.track-state')!.textContent = on ? '开' : '关';
+      for (const note of notes) {
+        note.hidden = !on;
+        if (!on) note.open = false;
+      }
+      // 只在同一作品的正文、后记之间传递选择，直接打开作品仍默认关闭。
+      for (const link of links) link.search = on ? '?track=on' : '';
+    }
+    for (const [index, note] of notes.entries()) {
+      const summary = note.querySelector('summary')!;
+      const spoiler = note.querySelector<HTMLDetailsElement>('.spoiler');
+      summary.textContent = '副音轨 ' + (index + 1) + (spoiler ? '（含剧透）' : '');
+      function reveal() {
+        if (note.getBoundingClientRect().bottom > innerHeight) {
+          note.scrollIntoView({ block: 'nearest' });
+        }
+      }
+      if (spoiler) spoiler.ontoggle = () => { if (spoiler.open) reveal() };
+      note.ontoggle = () => {
+        if (note.open) reveal();
+        if (!note.open && spoiler) spoiler.open = false;
+      };
+    }
+    const url = new URL(location.href);
+    const enabled = url.searchParams.get('track') === 'on';
+    if (enabled) {
+      url.searchParams.delete('track');
+      history.replaceState(history.state, '', url);
+    }
+    change(enabled);
+    toggle.onclick = () => change(toggle.getAttribute('aria-pressed') !== 'true');
+  }
+</script>
 
 <style>
   :global(body:has(.fiction)) {

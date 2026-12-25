@@ -25,36 +25,55 @@ function takeMarker(paragraph, pattern) {
   return match;
 }
 
-function dialogue(block, file) {
+function dialogue(block, file, track) {
   const turns = [];
   let title = '宵明的吐槽';
   for (const paragraph of block.children) {
+    const role = track && takeMarker(paragraph, /^\[!角色[:：]([^\]\n]+)\]\s*/);
+    if (role) {
+      const name = role[1].trim();
+      if (!name) file.fail('副音轨缺少角色名', paragraph);
+      turns.push({ name, lines: paragraph.children.length ? [paragraph] : [] });
+      continue;
+    }
     const marker = takeMarker(paragraph, /^\[!宵明(?:[:：]([^|\]\n]+))?(?:\|([^\]\n]+))?\]\s*/);
     if (marker) {
       const expression = marker[1]?.trim() || '无表情';
       const number = expressions.indexOf(expression) + 1;
       if (!number) file.fail('未知的宵明表情「' + expression + '」', paragraph);
       if (marker[2]) {
-        if (turns.length) file.fail('请只在首句填写折叠标题', paragraph);
+        if (track || turns.length) file.fail('仅普通吐槽首句可以填写折叠标题', paragraph);
         title = marker[2].trim() || title;
       }
-      turns.push({ expression, number, lines: [] });
+      turns.push({ name: '宵月宵明', expression, number, lines: [] });
     }
     if (!turns.length) return;
     if (!marker || paragraph.children.length) turns.at(-1).lines.push(paragraph);
   }
 
-  const frames = turns.map(({expression, number, lines}) => {
-    if (!lines.length) file.fail('宵明的对白缺少台词', block);
-    const src = '/expressions/' + String(number).padStart(2, '0') + '.webp';
+  const frames = turns.map(({name, expression, number, lines}) => {
+    if (!lines.length) file.fail(name + '的对白缺少台词', block);
+    const portrait = number ? [element('img', [], {
+      src: '/expressions/' + String(number).padStart(2, '0') + '.webp',
+      alt: '宵明 · ' + expression, width: 384, height: 384, loading: 'lazy'
+    })] : [];
     return element('div', [
-      element('img', [], { src, alt: '宵明 · ' + expression, width: 384, height: 384, loading: 'lazy' }),
-      element('div', [label('strong', '宵月宵明'), ...lines], { className: ['speech'] })
+      ...portrait,
+      element('div', [label('strong', name), ...lines], { className: ['speech'] })
     ], { className: ['turn'] });
   });
+  const box = element('div', frames, { className: ['dialogue'] });
+  if (track) {
+    const content = track[2] ? element('details', [
+      label('summary', '涉及后文，点击查看'), box
+    ], { className: ['spoiler'] }) : box;
+    return element('details', [label('summary', '段落副音轨'), content], {
+      className: ['xiaoming', 'commentary', ...(track[1] ? ['sample'] : [])], hidden: true
+    });
+  }
   return element('details', [
     label('summary', title),
-    element('div', frames, { className: ['dialogue'] })
+    box
   ], { className: ['annotation', 'xiaoming'] });
 }
 
@@ -67,6 +86,15 @@ export default function remarkNotes() {
         continue;
       }
       const first = block.children[0];
+      const track = takeMarker(first, /^\[!副音轨( 示例)?( 剧透)?\]\s*$/);
+      if (track) {
+        if (blocks.at(-1)?.type !== 'paragraph') file.fail('副音轨应紧跟正文段落', block);
+        block.children.shift();
+        const note = block.children.length && dialogue(block, file, track);
+        if (!note) file.fail('副音轨需要用角色或宵明标记开始对白', block);
+        blocks.push(note);
+        continue;
+      }
       if (!takeMarker(first, /^\[!旁注\]\s*/)) {
         blocks.push(dialogue(block, file) ?? block);
         continue;

@@ -4,6 +4,7 @@ import type { MarkdownHeading } from 'astro';
 import { sections } from '../data/site';
 import { subjectLabel } from '../data/subjects';
 import '../styles/reader.css';
+import DialogueControls from './DialogueControls.astro';
 
 interface Props {
   data: CollectionEntry<'posts'>['data'];
@@ -47,13 +48,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
       </details>}
     <div class="prose"><slot /></div>
   </article>
-  <template id="dialogue-controls">
-    <div class="dialogue-controls">
-      <button type="button" class="previous">‹ 上一句</button>
-      <span class="counter"></span>
-      <button type="button" class="advance">继续 ▷</button>
-    </div>
-  </template>
+  <DialogueControls />
   <footer>
     {sections.filter(s => data.sections.includes(s.id)).map(s =>
       <a class="return" href={'/'+s.id+'/'}>←　{s.id === 'academic' ? '返回书房' : s.name}</a>)}
@@ -61,35 +56,6 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
   </footer>
 </main>
 <script>
-  // 没有脚本时，展开 details 仍能顺序读完所有台词。
-  const template = document.querySelector<HTMLTemplateElement>('#dialogue-controls')!;
-  for (const box of document.querySelectorAll<HTMLElement>('.prose .dialogue')) {
-    const turns = [...box.querySelectorAll<HTMLElement>(':scope > .turn')];
-    if (turns.length < 2) continue;
-    const controls = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    const previous = controls.querySelector<HTMLButtonElement>('.previous')!;
-    const advance = controls.querySelector<HTMLButtonElement>('.advance')!;
-    const counter = controls.querySelector('.counter')!;
-    box.after(controls);
-    box.classList.add('sequence');
-    box.setAttribute('aria-live', 'polite');
-    box.setAttribute('aria-atomic', 'true');
-
-    let current = 0;
-    function display(index: number) {
-      current = index;
-      turns.forEach((turn, i) => {
-        turn.inert = i !== current;
-      });
-      counter.textContent = (current + 1) + ' / ' + turns.length;
-      previous.disabled = current === 0;
-      advance.textContent = current === turns.length - 1 ? '重看 ↺' : '继续 ▷';
-    }
-    previous.onclick = () => display(current - 1);
-    advance.onclick = () => display((current + 1) % turns.length);
-    display(0);
-  }
-
   // 旁注只在初次打开宽屏页面时展开，之后尊重读者手动选择。
   if (matchMedia('(min-width: 78rem)').matches) {
     for (const note of document.querySelectorAll<HTMLDetailsElement>('.annotated .sidenote')) {

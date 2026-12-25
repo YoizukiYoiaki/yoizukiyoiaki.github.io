@@ -1,0 +1,40 @@
+---
+import '../styles/dialogue.css';
+---
+<template id="dialogue-controls">
+  <div class="dialogue-controls">
+    <button type="button" class="previous">‹ 上一句</button>
+    <span class="counter"></span>
+    <button type="button" class="advance">继续 ▷</button>
+  </div>
+</template>
+<script>
+  // 没有脚本时，展开 details 仍能顺序读完所有台词。
+  const template = document.querySelector<HTMLTemplateElement>('#dialogue-controls')!;
+  for (const box of document.querySelectorAll<HTMLElement>('.dialogue')) {
+    const turns = [...box.querySelectorAll<HTMLElement>(':scope > .turn')];
+    if (turns.length < 2) continue;
+    const controls = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const previous = controls.querySelector<HTMLButtonElement>('.previous')!;
+    const advance = controls.querySelector<HTMLButtonElement>('.advance')!;
+    const counter = controls.querySelector('.counter')!;
+    box.after(controls);
+    box.classList.add('sequence');
+    box.setAttribute('aria-live', 'polite');
+    box.setAttribute('aria-atomic', 'true');
+
+    let current = 0;
+    function display(index: number) {
+      current = index;
+      turns.forEach((turn, i) => {
+        turn.inert = i !== current;
+      });
+      counter.textContent = (current + 1) + ' / ' + turns.length;
+      previous.disabled = current === 0;
+      advance.textContent = current === turns.length - 1 ? '重看 ↺' : '继续 ▷';
+    }
+    previous.onclick = () => display(current - 1);
+    advance.onclick = () => display((current + 1) % turns.length);
+    display(0);
+  }
+</script>
