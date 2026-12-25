@@ -25,6 +25,29 @@ function takeMarker(paragraph, pattern) {
   return match;
 }
 
+function magazineBlock(block, file) {
+  const first = block.children[0];
+  const marker = takeMarker(first, /^\[!(引文|研究结论|延伸阅读)(?:[:：]([^\]\n]+))?\]\s*/);
+  if (!marker) return;
+  if (!first.children.length) block.children.shift();
+  const [, kind, title] = marker;
+  if (!block.children.length) file.fail(kind + '需要填写正文', block);
+  const caption = title?.trim();
+  if (kind === '引文') {
+    if (caption) block.children.push(label('figcaption', caption));
+    return element('figure', block.children, { className: ['mag-pullquote'] });
+  }
+  if (kind === '研究结论') {
+    return element('aside', [
+      label('strong', caption || kind), ...block.children
+    ], { className: ['mag-result'] });
+  }
+  return element('details', [
+    element('summary', [label('span', kind), ...(caption ? [label('span', caption)] : [])]),
+    ...block.children
+  ], { className: ['mag-more'] });
+}
+
 function dialogue(block, file, track) {
   const turns = [];
   let title = '宵明的吐槽';
@@ -86,6 +109,11 @@ export default function remarkNotes() {
         continue;
       }
       const first = block.children[0];
+      const magazine = magazineBlock(block, file);
+      if (magazine) {
+        blocks.push(magazine);
+        continue;
+      }
       const track = takeMarker(first, /^\[!副音轨( 示例)?( 剧透)?\]\s*$/);
       if (track) {
         if (blocks.at(-1)?.type !== 'paragraph') file.fail('副音轨应紧跟正文段落', block);

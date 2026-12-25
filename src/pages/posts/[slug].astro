@@ -55,12 +55,10 @@ const {title,date} = post.data;
     for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href="/${section}/"]`)) {
       link.href = target;
     }
-    if (param === 'dome' && document.querySelector('.reader[data-dome]')) {
-      const back = document.querySelector<HTMLAnchorElement>('.reader-tools .return');
-      if (back) {
-        back.href = target;
-        back.textContent = '←　返回天文台';
-      }
+    const back = document.querySelector<HTMLAnchorElement>('.reader-tools .return');
+    if (back && (param === 'dome') === !!back.closest('[data-dome]')) {
+      back.href = target;
+      back.textContent = param === 'dome' ? '←　返回天文台' : '←　返回书房';
     }
     break;
   }

@@ -3,7 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import type { MarkdownHeading } from 'astro';
 import { sections } from '../data/site';
 import { subjectLabel } from '../data/subjects';
-import { domeScenes } from '../data/scenes';
+import { domeScenes, studyScenes } from '../data/scenes';
 import '../styles/reader.css';
 import '../styles/magazine-reader.css';
 import DialogueControls from './DialogueControls.astro';
@@ -16,21 +16,26 @@ interface Props {
 const { data, headings } = Astro.props;
 const magazine = data.sections.includes('miscellany');
 const standalone = magazine && !data.sections.includes('academic');
+const defaultMagazine = standalone || (magazine && data.magazine?.defaultReader);
+const studyKeys = Object.keys(studyScenes);
 const sample = magazine && data.title.endsWith('（示例）');
 const date = data.date.toISOString().slice(0, 10);
 const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 ---
-<main class="reader" id="top" data-dome={standalone ? 'empty' : undefined}>
-  {magazine && <script define:vars={{ domeScenes }}>
+<main class="reader" id="top" data-dome={defaultMagazine ? 'empty' : undefined}>
+  {magazine && <script define:vars={{ domeScenes, studyKeys, standalone }}>
     // 在标题绘制前选择版式，只加载来访时的那张天文台图。
     const reader = document.getElementById('top');
-    const key = new URLSearchParams(location.search).get('dome') ?? history.state?.dome;
-    if (Object.hasOwn(domeScenes, key)) reader.dataset.dome = key;
+    const params = new URLSearchParams(location.search);
+    const key = params.get('dome') ?? history.state?.dome;
+    const study = params.get('study') ?? history.state?.study;
+    if (!standalone && studyKeys.includes(study)) delete reader.dataset.dome;
+    else if (Object.hasOwn(domeScenes, key)) reader.dataset.dome = key;
     const scene = domeScenes[reader.dataset.dome];
     if (scene) reader.style.setProperty('--dome-image', 'url("' + scene.src + '")');
   </script>}
   <div class="reader-tools">
-    <a class="return" href={standalone ? '/miscellany/' : '/academic/'}>←　{standalone ? '返回天文台' : '返回书房'}</a>
+    <a class="return" href={defaultMagazine ? '/miscellany/' : '/academic/'}>←　{defaultMagazine ? '返回天文台' : '返回书房'}</a>
     <div class="type-tools" role="group" aria-label="正文字号" hidden>
       <button type="button" aria-label="减小字号">A−</button>
       <button type="button" aria-label="恢复默认字号">默认</button>

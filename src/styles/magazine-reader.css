@@ -93,6 +93,73 @@ body:has(.reader[data-dome]) { background: #091426 }
 .reader[data-dome] .prose > .katex-display { padding-block: 1.4em }
 .reader[data-dome] .prose img { height: auto }
 
+/* 同一原稿中的杂志插页只在天文台显示。 */
+.reader:not([data-dome]) :is(.mag-pullquote, .mag-result, .mag-more) { display: none }
+.prose .mag-pullquote {
+  margin: 2.2em auto;
+  padding-inline: 1.3em;
+  position: relative;
+  text-align: center;
+  font-size: 1.26em;
+  line-height: 1.7;
+  letter-spacing: .055em;
+  text-wrap: balance;
+  color: var(--gold);
+}
+.mag-pullquote::before, .mag-pullquote::after {
+  position: absolute;
+  font: 2.6em/1 Georgia, serif;
+  opacity: .5;
+}
+.mag-pullquote::before { content: "“"; left: 0; top: -.12em }
+.mag-pullquote::after { content: "”"; right: 0; bottom: -.5em }
+.prose .mag-pullquote p { margin: .45em 0; text-wrap: balance }
+.prose .mag-pullquote figcaption { font-size: .65em }
+.mag-result {
+  margin: 2em 0;
+  padding: 1.3em 1em;
+  text-align: center;
+  border-block: 1px solid var(--rule);
+  background: radial-gradient(ellipse, #648ac51a, transparent 74%);
+  text-wrap: balance;
+}
+.mag-result > strong, .mag-more summary span:first-child {
+  color: var(--gold);
+  font: .85em/1.5 system-ui;
+  letter-spacing: .15em;
+}
+.mag-result > strong::before { content: "✦ "; font-size: .85em }
+.prose .mag-result p { margin: .45em 0 0; text-wrap: balance }
+.mag-result p:first-of-type > strong:only-child {
+  display: block;
+  color: #f7f4ed;
+  font-size: 2.1em;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: .06em;
+}
+.mag-more { margin-block: 2em; border-block: 1px solid var(--rule) }
+.reader .mag-more summary {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  padding-block: .95em;
+  color: #e6edf9;
+  list-style: none;
+}
+.mag-more summary::-webkit-details-marker { display: none }
+.mag-more summary::after { content: "＋"; color: var(--gold); margin-left: auto }
+.mag-more[open] summary::after { content: "−" }
+.mag-more summary span:first-child { flex-shrink: 0 }
+.mag-more summary:is(:hover,:focus-visible) span { color: var(--gold) }
+.mag-more > :not(summary) { color: var(--quiet); font-size: .95em }
+.prose .mag-more p { margin: 0 0 1em }
+@media (max-width: 600px) {
+  .prose .mag-pullquote { font-size: 1.12em }
+  .reader .mag-more summary { display: grid; grid-template-columns: 1fr auto; gap: .25em .6em }
+  .mag-more summary::after { grid-column: 2; grid-row: 1 / span 2 }
+}
+
 @media (max-width: 800px), (orientation: portrait) {
   .reader[data-dome] { --edge: 5.5vw }
   .reader[data-dome] .note-heading {

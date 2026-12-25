@@ -13,6 +13,7 @@ const posts = defineCollection({
     date: z.coerce.date(),
     sections: z.array(z.enum(sections.map(s => s.id))).min(1),
     magazine: z.object({
+      defaultReader: z.boolean().optional(),
       featured: z.boolean().optional(),
       column: z.string().trim().min(1).optional(),
       lead: z.string().trim().min(1).optional()
