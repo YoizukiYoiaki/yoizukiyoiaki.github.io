@@ -1,10 +1,5 @@
 // 编号与原始差分文件一致，Markdown 里只需填写表情名。
-const expressions = [
-  '无表情', '困倦', '疑惑', '闹别扭', '憋笑', '微笑',
-  '认真思考', '得意', '震惊', '害羞', '生气', '失落',
-  'ジト目', '呆れ顔', '正面嫌弃', '歪头嫌弃', '睡眼惺忪', '眼睛一亮',
-  '心虚', '虚无', '猫嘴', '营业假笑', '坏笑', '死鱼眼流泪'
-];
+import expressions from '../src/data/expressions.json' with { type: 'json' };
 
 function element(hName, children, hProperties = {}) {
   return { type: 'blockquote', data: { hName, hProperties }, children };

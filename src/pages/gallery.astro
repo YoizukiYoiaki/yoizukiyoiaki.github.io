@@ -1,0 +1,137 @@
+---
+import Page from '../layouts/Page.astro';
+import CatalogueToggle from '../components/CatalogueToggle.astro';
+import { scenes, studyScenes, domeScenes } from '../data/scenes';
+import expressions from '../data/expressions.json';
+import '../styles/gallery.css';
+
+const loungeScenes = {
+  empty: { name: '静谧客厅', src: '/lounge-v6.webp', alt: '茶几上摊着相册。拱窗外，石桥斜跨海面，通往岩礁上的观星塔。' },
+  album: { name: '翻阅相册', src: '/lounge-album.webp', alt: '宵明坐在沙发上，低头翻看膝上的海岸相册。' },
+  nap: { name: '夏夜小憩', src: '/lounge-nap.webp', alt: '宵明膝上盖着薄毯，抱着月亮靠枕在沙发上睡着了。' },
+  welcome: { name: '欢迎回来', src: '/lounge-welcome.webp', alt: '宵明坐在落地灯旁的沙发上，微笑着向你挥手。' }
+};
+const album = [
+  { name: '海岸初遇', ...scenes['coast.title'] },
+  { name: '月窗书房', ...studyScenes.empty },
+  { name: '灯下回眸', ...studyScenes.writing },
+  { name: '窗边读书', ...studyScenes.reading },
+  { name: '伏案入梦', ...studyScenes.sleeping },
+  { name: '地下藏书室', src: '/library/room.webp', alt: '藏书室的书架、壁炉和画框。' },
+  { name: '星海穹顶', ...domeScenes.empty },
+  { name: '远星观测', ...domeScenes.observe },
+  { name: '仰望星海', ...domeScenes.gaze },
+  { name: '深夜研究', ...domeScenes.research },
+  ...Object.values(loungeScenes)
+];
+const faces = expressions.map((name, i) => ({
+  name, alt: '宵明 · ' + name, src: '/expressions/' + String(i + 1).padStart(2, '0') + '.webp'
+}));
+const collections = [
+  { id: 'album', title: 'CG 鉴赏', items: album },
+  { id: 'faces', title: '表情鉴赏', items: faces }
+];
+---
+<Page title="宵明画廊">
+  <main class="lounge">
+    <img class="interior" id="lounge-scene" alt="" fetchpriority="high" />
+    <noscript><img class="interior" src={loungeScenes.empty.src} alt={loungeScenes.empty.alt} /></noscript>
+    <script define:vars={{ loungeScenes }}>
+      const url = new URL(location.href);
+      const keys = Object.keys(loungeScenes);
+      let key = url.searchParams.get('lounge');
+      if (!keys.includes(key)) {
+        key = keys[Math.floor(Math.random() * keys.length)];
+        url.searchParams.set('lounge', key);
+        history.replaceState(history.state, '', url);
+      }
+      const room = document.getElementById('lounge-scene');
+      room.dataset.scene = key;
+      room.alt = loungeScenes[key].alt;
+      room.src = loungeScenes[key].src;
+    </script>
+    <div id="catalogue">
+      <section class="extra" id="extra" aria-label="鉴赏菜单">
+        <h1>宵明画廊</h1>
+        <small lang="en">EXTRA</small>
+        <div class="choices">
+          <a href="#profile">人物档案</a>
+          {collections.map(c => <a href={'#'+c.id}>{c.title}</a>)}
+        </div>
+        <a class="leave" href="/#menu">←　返回四区菜单</a>
+      </section>
+      <section class="panel" id="profile" tabindex="-1">
+        <a href="#extra">←　返回客厅</a>
+        <div class="bio">
+          <img src="/expressions/06.webp" alt="微笑的宵月宵明" loading="lazy" />
+          <div>
+            <small>观测所管理员</small>
+            <h2>宵月宵明</h2>
+            <p>在海岸的石阶上迎接访客，在书房整理笔记。到了深夜，有时能在穹顶下找到她。</p>
+            <p>「站长？你找错人了，我只是这里的管理员。」</p>
+          </div>
+        </div>
+      </section>
+      {collections.map(c => (
+        <section class="panel" id={c.id} tabindex="-1">
+          <a href="#extra">←　返回客厅</a>
+          <h2>{c.title}</h2>
+          <div class="pictures">
+            {c.items.map(item => (
+              <a href={item.src}>
+                <img src={item.src} alt={item.alt} loading="lazy" />
+                <span>{item.name}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+    <CatalogueToggle />
+    <dialog aria-label="大图鉴赏">
+      <form method="dialog"><button aria-label="关闭大图">×</button></form>
+      <img alt="" />
+      <div>
+        <button aria-label="上一张">←</button>
+        <span aria-live="polite"></span>
+        <button aria-label="下一张">→</button>
+      </div>
+    </dialog>
+  </main>
+</Page>
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('.lounge dialog')!;
+  const photo = viewer.querySelector('img')!;
+  const label = viewer.querySelector('span')!;
+  let items: HTMLAnchorElement[] = [];
+  let index = 0;
+  function display(i: number) {
+    index = (i + items.length) % items.length;
+    const item = items[index];
+    photo.src = item.href;
+    photo.alt = item.querySelector('img')!.alt;
+    label.textContent = item.textContent!.trim() + '　' + (index + 1) + ' / ' + items.length;
+  }
+  for (const grid of document.querySelectorAll('.pictures')) {
+    const links = [...grid.querySelectorAll('a')];
+    links.forEach((link, i) => link.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      items = links;
+      display(i);
+      viewer.showModal();
+    });
+  }
+  const [prev, next] = viewer.querySelectorAll('div button');
+  prev.addEventListener('click', () => display(index - 1));
+  next.addEventListener('click', () => display(index + 1));
+  viewer.onkeydown = event => {
+    if (event.key === 'ArrowLeft') display(index - 1);
+    if (event.key === 'ArrowRight') display(index + 1);
+  };
+  window.addEventListener('hashchange', () => {
+    viewer.close();
+    const panel = document.querySelector('.panel:target');
+    if (panel) panel.scrollTop = 0;
+  });
+</script>
