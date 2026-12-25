@@ -38,11 +38,14 @@ export function trackReading(story: HTMLElement) {
 
   // 浏览器会为续读定位也触发 scroll，不能因此覆盖原来的进度。
   let lastY = scrollY;
+  let lastWidth = story.clientWidth;
   let timer: number | undefined;
   function save() {
     if (timer === undefined) return;
     clearTimeout(timer);
     timer = undefined;
+    // 窗口变宽或变窄时，浏览器为保持正文位置可能自动滚动。
+    if (story.clientWidth !== lastWidth) return;
     // 回到页首使用返回链接时，保留此前的阅读位置。
     if (scrollY <= 0) return;
     const first = paragraphs[0].getBoundingClientRect();
@@ -65,9 +68,17 @@ export function trackReading(story: HTMLElement) {
   window.addEventListener('scroll', () => {
     if (scrollY === lastY) return;
     lastY = scrollY;
+    if (story.clientWidth !== lastWidth) return;
     clearTimeout(timer);
     timer = window.setTimeout(save, 250);
   }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (story.clientWidth === lastWidth) return;
+    clearTimeout(timer);
+    timer = undefined;
+    lastWidth = story.clientWidth;
+    lastY = scrollY;
+  });
   window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) save();

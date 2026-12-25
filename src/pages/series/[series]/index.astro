@@ -42,6 +42,21 @@ const {data, chapters} = Astro.props;
             </a></li>
           ))}
         </ul>
+        <a id="bookmark" hidden>
+          <svg viewBox="0 0 24 40" width="24" height="40" aria-hidden="true">
+            <defs>
+              <linearGradient id="ribbon" x2="1" y2="0.25">
+                <stop stop-color="#a76a31" />
+                <stop offset=".25" stop-color="#edc47f" />
+                <stop offset=".68" stop-color="#cf9950" />
+                <stop offset="1" stop-color="#96602c" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#ribbon)" fill-rule="evenodd" stroke="#f9d79a" stroke-width=".6"
+              d="M2 0H22V39L12 32 2 39Z M12 8Q13 16 19 17Q13 18 12 26Q11 18 5 17Q11 16 12 8Z" />
+            <path fill="none" stroke="#74411c" stroke-opacity=".55" stroke-width=".7" d="M4 0V35L12 29.5 20 35V0" />
+          </svg>
+        </a>
       </section>
     </div>
     <div id="reading" hidden>
@@ -59,6 +74,7 @@ const {data, chapters} = Astro.props;
   const reading = document.getElementById('reading')!;
   const begin = document.getElementById('begin');
   const resume = document.querySelector<HTMLAnchorElement>('#resume')!;
+  const bookmark = document.querySelector<HTMLAnchorElement>('#bookmark')!;
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.book[data-chapter]')];
   if (begin) begin.after(reading);
   else document.querySelector('#list-panel')!.prepend(reading);
@@ -68,10 +84,19 @@ const {data, chapters} = Astro.props;
     const link = links.find(link => link.dataset.chapter === saved?.chapter);
     reading.hidden = !link;
     if (begin) begin.hidden = !!link;
-    if (!link || !saved) return;
+    if (!link || !saved) {
+      bookmark.remove();
+      return;
+    }
     resume.href = link.href + '#resume';
     const title = link.querySelector('span')!.textContent;
-    document.getElementById('position')!.textContent = title + ' · ' + saved.percent + '%';
+    const position = title + ' · ' + saved.percent + '%';
+    document.getElementById('position')!.textContent = position;
+    bookmark.href = resume.href;
+    bookmark.title = '继续阅读《' + title + '》 · ' + saved.percent + '%';
+    bookmark.setAttribute('aria-label', '继续阅读，' + position);
+    bookmark.hidden = false;
+    if (link.nextElementSibling !== bookmark) link.after(bookmark);
   }
   document.getElementById('clear-progress')!.onclick = () => {
     if (!confirm('清除这部作品在当前浏览器中的阅读进度？')) return;
@@ -144,6 +169,25 @@ const {data, chapters} = Astro.props;
   #clear-progress { font-size: .8rem; letter-spacing: .08em; color: #d7bfad }
   #clear-progress:hover { color: var(--gold) }
   #list-panel .book:not(:has(i)) { grid-template-columns: 1fr auto }
+  #list-panel li { position: relative; min-height: 45px }
+  .book:has(+ #bookmark) > span:first-of-type { padding-right: 3rem }
+  #bookmark:not([hidden]) {
+    position: absolute;
+    inset: 0 2.25rem 0 auto;
+    display: flex;
+    justify-content: center;
+    width: 44px;
+    outline-offset: -2px;
+  }
+  #bookmark svg {
+    height: min(84%, 2.85rem);
+    width: auto;
+    filter: drop-shadow(0 2px 3px #120708ad);
+  }
+  #bookmark:is(:hover, :focus-visible) svg {
+    filter: brightness(1.16) drop-shadow(0 2px 5px #ffba5566);
+    transform: translateY(2px);
+  }
   @media (scripting: none) {
     [role="tablist"] { display: none }
     .panels { display: block }
@@ -151,6 +195,7 @@ const {data, chapters} = Astro.props;
   }
   .book:is(:hover,:focus-visible) span:last-child { transform: translateX(.15rem) }
   @media (prefers-reduced-motion: no-preference) {
+    #bookmark svg { transition: filter .2s, transform .2s }
     [role="tablist"]::after, .book span:last-child { transition: transform .25s }
     section { transition: opacity .25s }
   }
