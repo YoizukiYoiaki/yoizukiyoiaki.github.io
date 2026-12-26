@@ -1,5 +1,21 @@
 ---
 import Page from '../layouts/Page.astro';
+
+const email = 'yoiakiyoizuki@outlook.com';
+const credits = [
+  ['企划・监督', '宵月宵明'],
+  ['世界观与角色设定', '宵月宵明'],
+  ['程序开发协助', 'OpenAI Codex'],
+  ['场景美术', 'AI 生成'],
+  ['选稿与调整', '宵月宵明'],
+  ['观测所管理员', '宵月宵明']
+];
+const tools = [
+  ['Astro', 'https://astro.build/'],
+  ['TypeScript', 'https://www.typescriptlang.org/'],
+  ['Markdown', 'https://daringfireball.net/projects/markdown/'],
+  ['KaTeX', 'https://katex.org/']
+];
 ---
 <Page title="关于本站">
   <main class="about">
@@ -36,6 +52,55 @@ import Page from '../layouts/Page.astro';
         <h2 id="essay-title">建站随笔</h2>
         <p>暂留白</p>
       </section>
+      <div class="divider" aria-hidden="true">✦</div>
+      <section class="notes" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">联系方式</h2>
+        <div class="words">
+          <p>如果你发现了文章中的错误，想讨论某个问题，或者单纯想和我聊聊天，欢迎来信。</p>
+          <p><a class="mail" href={'mailto:' + email}>{email}</a></p>
+          <p>不保证及时回复，但原则上会看。</p>
+        </div>
+      </section>
+      <section class="notes" id="sharing" aria-labelledby="sharing-title">
+        <h2 id="sharing-title">转载与引用</h2>
+        <div class="words">
+          <p>欢迎分享本站的文章链接。引用时，请注明作者和出处，附上原文链接。</p>
+          <p>学术笔记和杂学研究文章允许非商业转载，请保留作者署名、原文链接及相关说明。</p>
+          <p>转载小说、诗歌、随笔、日志等文学作品，或将文章用于商业用途，请先<a href="#contact">来信联系我</a>。未完成的手稿和残页暂不开放转载。</p>
+          <p>宵明的角色图和场景插画欢迎个人收藏，其他用途请先联系我。</p>
+          <p>同一篇文章收录在多个板块时，按作品类型区分。若作品另有说明，以该作品的说明为准。</p>
+        </div>
+      </section>
+      <section class="notes" id="ai" aria-labelledby="ai-title">
+        <h2 id="ai-title">关于 AI 的使用</h2>
+        <div class="words">
+          <p>建这座观测所的时候，我用 OpenAI Codex 协助编写和测试网站代码。你在站内看到的场景插画由 AI 生成，画面的构思、挑选和反复调整由我负责。</p>
+          <p>至于宵明本人，目前还不会自己更新网站。</p>
+        </div>
+      </section>
+      <div class="divider" aria-hidden="true">✦</div>
+      <section id="credits" aria-labelledby="credits-title">
+        <span lang="en">Staff &amp; Credits</span>
+        <h2 id="credits-title">制作人员</h2>
+        <dl>
+          {credits.map(([role, name]) => <div><dt>{role}</dt><dd>{name}</dd></div>)}
+        </dl>
+        <h3>技术致谢</h3>
+        <ul>
+          {tools.map(([name, url]) => <li><a href={url} lang="en">{name}</a></li>)}
+        </ul>
+        <p class="thanks">特别感谢<br />正在阅读的你</p>
+      </section>
+      <details>
+        <summary>管理员补充说明</summary>
+        <div class="aside">
+          <img src="/expressions/01.webp" alt="面无表情的宵明" width="112" height="112" loading="lazy" />
+          <div>
+            <p>「站长，怎么全是我的名字？」</p>
+            <p>「……那工资呢？」</p>
+          </div>
+        </div>
+      </details>
       <footer><a href="/#menu">←　返回四区菜单</a></footer>
     </div>
   </main>
@@ -85,7 +150,7 @@ import Page from '../layouts/Page.astro';
     text-indent: .27em;
   }
   .title span, .intro, .divider { display: flex; align-items: center; justify-content: center }
-  .title span, .signature h2 {
+  .title span, .signature h2, #credits > span {
     color: var(--gold);
     font: .82rem/1.6 Georgia, serif;
     letter-spacing: .27em;
@@ -115,11 +180,14 @@ import Page from '../layouts/Page.astro';
     margin-inline: auto;
     padding-bottom: 4rem;
   }
+  #me, .notes {
+    scroll-margin-top: 2rem;
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    column-gap: 5%;
+  }
   #me {
     padding-top: clamp(3rem, 8vw, 7.5rem);
-    display: grid;
-    grid-template-columns: 35% 1fr;
-    gap: 5%;
   }
   h2, p { margin: 0; font-weight: normal }
   .name { font-size: clamp(1.9rem,3vw,2.65rem); letter-spacing: .16em; margin-top: .4rem }
@@ -129,8 +197,30 @@ import Page from '../layouts/Page.astro';
   .divider { margin-block: 4rem; gap: 1rem; color: var(--gold); font-size: .85rem }
   .divider::before, .divider::after { width: 42%; opacity: .3 }
   .essay, footer { text-align: center }
-  .essay h2 { letter-spacing: .2em; font-size: 1.5rem }
+  .essay h2, .notes h2, #credits h2 { letter-spacing: .2em; font-size: 1.5rem }
   .essay p { margin-top: 1rem; color: #b6bed9; font-size: .95rem; letter-spacing: .16em }
+  .notes + .notes { margin-top: clamp(2.8rem, 6vw, 4.5rem) }
+  .notes h2 { line-height: 1.5 }
+  .notes a { color: var(--gold); text-decoration: underline; text-underline-offset: .3em }
+  .mail { font-family: Georgia, serif; overflow-wrap: anywhere }
+  #credits { text-align: center; scroll-margin-top: 3rem }
+  #credits h2 { margin: .6rem 0 2rem }
+  dl { margin: auto; max-width: 34rem }
+  dl div { display: grid; grid-template-columns: 43% 1fr; gap: 9%; align-items: baseline; margin: 1em 0 }
+  dt { text-align: right; letter-spacing: .1em; color: #bec7e4; font-size: .9em }
+  dd { margin: 0; text-align: left }
+  h3, .thanks::first-line { font-size: .92rem; color: var(--gold); font-weight: normal; letter-spacing: .22em }
+  h3, .thanks { margin: 3rem 0 .5rem }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.6rem }
+  li a { display: inline-block; padding: .4rem 0; font: 1.06rem/1.7 Georgia, serif }
+  .thanks { line-height: 2.5; letter-spacing: .16em }
+  details { margin: 3.5rem auto 0; width: min(100%,31rem); border-block: 1px solid #f5dab12e }
+  summary { list-style: none; cursor: pointer; padding: .85rem; text-align: center; color: var(--gold); letter-spacing: .16em; font-size: 1rem }
+  summary::-webkit-details-marker { display: none }
+  summary::before { content: '✧'; margin-right: .75rem }
+  details[open] summary::before { content: '✦' }
+  .aside { display: flex; align-items: center; justify-content: center; gap: 4%; padding: .5rem 0 1rem }
+  .aside img { width: 23%; height: auto; mask-image: linear-gradient(black 75%,transparent) }
   footer { margin-top: 5rem; letter-spacing: .12em; font-size: .95rem; color: #d7dbef }
   footer a { display: inline-block; padding: .65rem }
   @media (max-width: 1000px), (max-height: 650px) {
@@ -147,7 +237,13 @@ import Page from '../layouts/Page.astro';
     .title span { font-size: .68rem; gap: .7rem; letter-spacing: .2em }
     .title span::before, .title span::after { width: 2rem }
     .intro { font-size: clamp(.82rem,3.6vw,1rem); gap: .65rem; padding-bottom: .4rem; letter-spacing: .07em }
-    #me { grid-template-columns: 1fr; gap: 1.75rem; font-size: 1.02rem }
+    #me, .notes { grid-template-columns: 1fr; row-gap: 1.25rem; font-size: 1.02rem }
+    #credits, .aside { font-size: 1rem }
+    dl div { column-gap: 6% }
+    dd, .aside p { text-wrap: balance }
+    .aside { flex-direction: column; gap: .8rem; padding-inline: .3rem }
+    .aside img { width: 5rem }
+    ul { gap: .2rem 1rem }
     .name { margin-top: .2rem }
     .divider { margin-block: 2.8rem }
   }
