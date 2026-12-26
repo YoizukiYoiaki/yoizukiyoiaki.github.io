@@ -1,0 +1,197 @@
+---
+interface Props {
+  faces: { name: string; src: string; alt: string }[];
+}
+const { faces } = Astro.props;
+function portrait(name: string) {
+  const face = faces.find(face => face.name === name);
+  if (!face) throw new Error('找不到宵明的表情「' + name + '」');
+  return face;
+}
+const initial = portrait('微笑');
+const details = [
+  { label: '性别', value: '女' },
+  { label: '身高', value: '172 cm' },
+  { label: '年龄', value: '本人拒绝回答', face: 'ジト目', reply: '「你猜。」' },
+  { label: '生日', value: '不详', face: '认真思考', reply: '「等那个人想起来再说吧。」' },
+  { label: '体重', value: '本人拒绝回答', face: '正面嫌弃', reply: '「下一项。」' },
+  { label: '研究兴趣', value: '数学、物理、天文学' },
+  { label: '兴趣爱好', value: '阅读、写作、观星、杂学研究' },
+  { label: '喜欢', value: '喜欢的东西', face: '无表情', reply: '「喜欢的东西。」\n「……这个回答有什么问题吗？」' },
+  { label: '讨厌', value: '讨厌的东西', face: '微笑', reply: '「明知故问的人。」' }
+];
+---
+<section class="panel" id="profile" aria-label="人物档案" tabindex="-1">
+  <a href="#extra">←　返回客厅</a>
+  <div class="speaker">
+    <div class="portrait">
+      <img src={initial.src} alt={initial.alt} width="384" height="384" loading="lazy" />
+    </div>
+    <div class="dialogue">
+      <small>宵明</small>
+      <p id="answer" role="status" aria-atomic="true">「站长？你找错人了，我只是这里的管理员。」</p>
+    </div>
+  </div>
+  <div class="record">
+    <small lang="en">PROFILE</small>
+    <h2>宵月宵明</h2>
+    <p class="role">宵月观测所管理员</p>
+    <div class="heading">
+      <h3>基本资料</h3>
+      <span>✧　点选星标，问问宵明</span>
+    </div>
+    <dl>
+      {details.map(({ label, value, face, reply }) => (
+        <div class="entry">
+          <dt>{label}</dt>
+          <dd>
+            {face ? (
+              <button type="button" data-face={portrait(face).src} data-alt={portrait(face).alt}
+                data-reply={reply} aria-label={label + '，' + value + '，询问宵明'}
+                aria-pressed="false" aria-controls="answer">
+                {value}
+              </button>
+            ) : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<script>
+  const profile = document.querySelector<HTMLElement>('#profile')!;
+  const image = profile.querySelector('img')!;
+  const answer = profile.querySelector<HTMLElement>('#answer')!;
+  const questions = profile.querySelectorAll('button');
+  const greeting = { src: image.src, alt: image.alt, reply: answer.textContent };
+  function respond(selected?: HTMLButtonElement) {
+    for (const button of questions) button.setAttribute('aria-pressed', String(button === selected));
+    image.src = selected?.dataset.face ?? greeting.src;
+    image.alt = selected?.dataset.alt ?? greeting.alt;
+    answer.textContent = selected?.dataset.reply ?? greeting.reply;
+  }
+  for (const button of questions) {
+    button.addEventListener('click', () => respond(button.ariaPressed === 'true' ? undefined : button));
+  }
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#profile') {
+      profile.querySelector('.record')!.scrollTop = 0;
+      respond();
+    }
+  });
+</script>
+
+<style>
+  #profile:target {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+    grid-template-rows: auto minmax(0,1fr);
+    column-gap: 7%;
+    width: min(64rem,100%);
+    overflow: hidden;
+    max-height: calc(100dvh - 7rem);
+    line-height: 1.6;
+  }
+  #profile > a { grid-column: 1/-1; justify-self: start; margin-bottom: 1rem }
+  .speaker { align-self: center; min-width: 0 }
+  .portrait {
+    position: relative;
+    width: min(90%,43dvh,24rem);
+    margin: auto;
+    background: radial-gradient(ellipse,#99769088,transparent 70%);
+  }
+  .portrait::before, .portrait::after {
+    content: "";
+    position: absolute;
+    inset: 1%;
+    border: 1px solid #ffdfa860;
+    border-radius: 50%;
+    mask-image: linear-gradient(black 50%,transparent 91%);
+  }
+  .portrait::after { inset: -2%; border-color: #ffdfa827 }
+  .portrait img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    mask-image: linear-gradient(black 69%,transparent 99%);
+  }
+  .dialogue { position: relative; margin-top: -1rem; z-index: 1 }
+  .dialogue small { font-size: 1rem; letter-spacing: .22em }
+  .dialogue small::before { content: "✦"; font-size: .75em }
+  #answer { white-space: pre-line; margin: .5rem 0 0; min-height: 3.6em; line-height: 1.8 }
+  .record {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #ffdfaa65 transparent;
+    padding-right: .6rem;
+  }
+  .record h2 { font-size: clamp(2rem,3.2vw,3rem); margin: .25rem 0 }
+  .role { margin: 0; color: #dfcedf; font-size: .95rem; letter-spacing: .18em }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .25rem;
+    margin: 1.8rem 0 .5rem;
+    color: var(--gold);
+  }
+  h3 { margin: 0; font-size: 1.1rem; font-weight: normal; letter-spacing: .15em }
+  .heading span { font-size: .82rem; letter-spacing: .06em }
+  dl { margin: 0; border-top: 1px solid #ffdfaa66 }
+  .entry {
+    display: grid;
+    position: relative;
+    grid-template-columns: 30% 1fr;
+    align-items: center;
+    min-height: clamp(46px,5.7dvh,56px);
+    border-bottom: 1px solid #ffdfaa20;
+  }
+  dt { color: #d9c8dc; font-size: .9em; letter-spacing: .1em }
+  dd { margin: 0; padding-block: .4rem }
+  button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 }
+  button::before { content: ""; position: absolute; inset: 0 }
+  button::after { content: "✧"; color: var(--gold); padding-inline: .35rem }
+  button:is(:hover,:focus-visible,[aria-pressed="true"])::after { content: "✦" }
+  button:focus-visible { outline: none }
+  button:focus-visible::before { outline: 2px solid var(--gold); outline-offset: -2px }
+  .entry:has([aria-pressed="true"]) {
+    background: linear-gradient(90deg,transparent,#ffdea712, #ffdea721);
+    color: var(--gold);
+  }
+  @media (min-width: 761px) and (max-height: 800px) {
+    .record h2 { font-size: 2rem; margin: 0 }
+    .heading { margin-top: .9rem }
+    #profile > a { margin-bottom: .25rem }
+  }
+  @media (max-width: 760px) and (orientation: portrait) {
+    :global(.lounge:has(#profile:target) #catalogue) { padding-top: 3.5rem }
+    #profile:target {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto minmax(0,1fr);
+      max-height: calc(100dvh - 4.5rem);
+      font-size: 1rem;
+    }
+    #profile > a { margin-bottom: .25rem }
+    .speaker { display: flex; align-items: center; gap: .75rem; margin: .5rem 0 1rem }
+    .portrait { width: min(33%,18dvh); flex: none; margin: 0 }
+    .dialogue { flex: 1; margin: 0 }
+    #answer { font-size: .94rem; line-height: 1.55; min-height: 4.65em; margin-top: 0 }
+    .record { padding-right: .25rem }
+    .record small { display: none }
+    .record h2 { font-size: 1.65rem; margin: 0 }
+    .role { font-size: .84rem }
+    .heading { margin-top: 1rem }
+    .heading span { font-size: .75rem }
+  }
+  @media (max-height: 550px) and (orientation: landscape) {
+    #profile:target { font-size: .94rem; max-height: calc(100dvh - 5rem) }
+    #profile > a { margin: 0 }
+    .portrait { width: 31dvh }
+    .dialogue { margin-top: -.4rem }
+    #answer { margin-top: 0; line-height: 1.5 }
+  }
+</style>

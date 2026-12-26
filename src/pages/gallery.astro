@@ -1,6 +1,7 @@
 ---
 import Page from '../layouts/Page.astro';
 import CatalogueToggle from '../components/CatalogueToggle.astro';
+import GalleryProfile from '../components/GalleryProfile.astro';
 import { scenes, studyScenes, domeScenes } from '../data/scenes';
 import expressions from '../data/expressions.json';
 import '../styles/gallery.css';
@@ -9,7 +10,7 @@ const loungeScenes = {
   empty: { name: '静谧客厅', src: '/lounge-v6.webp', alt: '茶几上摊着相册。拱窗外，石桥斜跨海面，通往岩礁上的观星塔。' },
   album: { name: '翻阅相册', src: '/lounge-album.webp', alt: '宵明坐在沙发上，低头翻看膝上的海岸相册。' },
   nap: { name: '夏夜小憩', src: '/lounge-nap.webp', alt: '宵明膝上盖着薄毯，抱着月亮靠枕在沙发上睡着了。' },
-  welcome: { name: '欢迎回来', src: '/lounge-welcome.webp', alt: '宵明坐在落地灯旁的沙发上，微笑着向你挥手。' }
+  welcome: { name: '欢迎回来', src: '/lounge-welcome.webp', alt: '宵明坐在落地灯旁的沙发上，双手交叠在膝头，抬眼向你浅浅一笑。' }
 };
 const album = [
   { name: '海岸初遇', ...scenes['coast.title'] },
@@ -60,18 +61,7 @@ const collections = [
         </div>
         <a class="leave" href="/#menu">←　返回四区菜单</a>
       </section>
-      <section class="panel" id="profile" tabindex="-1">
-        <a href="#extra">←　返回客厅</a>
-        <div class="bio">
-          <img src="/expressions/06.webp" alt="微笑的宵月宵明" loading="lazy" />
-          <div>
-            <small>观测所管理员</small>
-            <h2>宵月宵明</h2>
-            <p>在海岸的石阶上迎接访客，在书房整理笔记。到了深夜，有时能在穹顶下找到她。</p>
-            <p>「站长？你找错人了，我只是这里的管理员。」</p>
-          </div>
-        </div>
-      </section>
+      <GalleryProfile faces={faces} />
       {collections.map(c => (
         <section class="panel" id={c.id} tabindex="-1">
           <a href="#extra">←　返回客厅</a>
