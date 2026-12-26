@@ -50,6 +50,11 @@ body:has(.reader) {
 .reader time { font-variant-numeric: tabular-nums }
 .reader time:not(:last-child) { border-right: 1px solid var(--rule); padding-right: 1rem }
 .reader .outline { margin-bottom: 2rem; color: var(--quiet); font-size: 1rem }
+.reader .course-index { margin-bottom: 1rem; font-size: 1rem }
+.reader .lesson-links { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); gap: .7rem; font-size: 1rem }
+.reader .lesson-links a { max-width: 100%; padding: .5rem 0; color: var(--gold); text-decoration: none }
+.reader .lesson-links a:last-child:not(:first-child) { margin-left: auto }
+.reader[data-dome] :is(.course-index, .lesson-links) { display: none }
 .reader summary { cursor: pointer; color: var(--gold); padding: .4rem 0 }
 .reader .outline ol { margin: .25rem 0; padding-left: 1.5rem }
 .reader .outline .sub { margin-left: 1.3rem }

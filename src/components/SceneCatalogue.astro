@@ -6,6 +6,8 @@ import Page from '../layouts/Page.astro';
 import { studyScenes, domeScenes } from '../data/scenes';
 import { sections } from '../data/site';
 import { subjectLabel } from '../data/subjects';
+import { collectCourses } from '../data/courses';
+import LessonList from './LessonList.astro';
 
 interface Props { section: 'academic' | 'miscellany' }
 const { section } = Astro.props;
@@ -18,6 +20,8 @@ const scene = dome ? domeScenes.empty : studyScenes.writing;
 const notes = (await getCollection('posts', ({data}) => data.sections.includes(section)))
   .sort((a, b) => +b.data.date - +a.data.date);
 const subjects = dome ? [] : [...new Set(notes.flatMap(({data}) => data.subjects))];
+const courses = collectCourses(dome ? [] : notes);
+const singles = notes.filter(({ data }) => !data.course);
 ---
 <Page title={title} description={dome
   ? '宵月观测所的个人杂志。从日常遇到的小问题出发，跟着本期特写和延伸阅读，看看好奇心能把人带到哪里。'
@@ -53,10 +57,25 @@ const subjects = dome ? [] : [...new Set(notes.flatMap(({data}) => data.subjects
               <button data-subject="">全部</button>
                 {subjects.map(id => <button data-subject={id}>{subjectLabel(id)}</button>)}
             </div>
-            <span role="status">共 {notes.length} 篇</span>
+            <span role="status">共 {courses.size ? courses.size + ' 套 · ' : ''}{singles.length} 篇</span>
           </div>
           <ul aria-label="文章列表">
-            {notes.map(({data}) => {
+            {[...courses].map(([name, group]) => (
+              <li data-course data-subjects={JSON.stringify([...group.subjects])}>
+                <details>
+                  <summary class="note">
+                    <div>
+                      <span class="series-label">系列讲义 · 共 {group.lessons.length} 讲</span>
+                      <h2>{name}</h2>
+                      <div class="meta">{[...group.subjects].map(id => <span>{subjectLabel(id)}</span>)}</div>
+                    </div>
+                    <span class="arrow" aria-hidden="true"></span>
+                  </summary>
+                  <LessonList lessons={group.lessons} />
+                </details>
+              </li>
+            ))}
+            {singles.map(({data}) => {
               const date = data.date.toISOString().slice(0,10);
               return (
                 <li data-subjects={JSON.stringify(data.subjects)}>
@@ -101,14 +120,18 @@ const subjects = dome ? [] : [...new Set(notes.flatMap(({data}) => data.subjects
     const notes = [...document.querySelectorAll<HTMLElement>('[data-subjects]')].map(item => ({
       item, subjects: JSON.parse(item.dataset.subjects!) as string[]
     }));
-    const count = document.querySelector('[role="status"]')!;
+    const count = document.querySelector('.index-bar [role="status"]')!;
+    const list = document.querySelector('.catalogue ul')!;
 
     function filter() {
       const selected = buttons.find(b => '#subject=' + encodeURIComponent(b.dataset.subject!) === location.hash) ?? buttons[0];
       const subject = selected.dataset.subject!;
       for (const button of buttons) button.setAttribute('aria-pressed', String(button === selected));
       for (const {item, subjects} of notes) item.hidden = !!subject && !subjects.includes(subject);
-      count.textContent = '共 ' + notes.filter(n => !n.item.hidden).length + ' 篇';
+      const visible = notes.filter(n => !n.item.hidden);
+      const sets = visible.filter(n => n.item.hasAttribute('data-course')).length;
+      count.textContent = '共 ' + (sets ? sets + ' 套 · ' : '') + (visible.length - sets) + ' 篇';
+      list.scrollTop = 0;
     }
 
     for (const button of buttons) {
@@ -251,6 +274,11 @@ const subjects = dome ? [] : [...new Set(notes.flatMap(({data}) => data.subjects
     outline-offset: -2px;
   }
   .note::before { content: "✦"; color: var(--gold); font-size: .85rem }
+  summary.note { cursor: pointer; list-style: none }
+  summary.note::-webkit-details-marker { display: none }
+  summary .arrow::before { content: "＋" }
+  details[open] .arrow::before { content: "−" }
+  .series-label { font: .84rem/1.5 system-ui; color: var(--gold); letter-spacing: .12em }
   .note:is(:hover,:focus-visible) { background: linear-gradient(90deg, transparent, #99caff20, transparent) }
   time { display: block; margin: 0; font: .88rem Georgia, serif; letter-spacing: .14em; color: var(--gold) }
   h2 { font-size: clamp(1.18rem, 1.55vw, 1.75rem); font-weight: normal; margin: .35em 0; line-height: 1.55 }

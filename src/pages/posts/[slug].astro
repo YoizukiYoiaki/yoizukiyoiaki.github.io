@@ -5,19 +5,23 @@ import AcademicReader from '../../components/AcademicReader.astro';
 import LiteraryReader from '../../components/LiteraryReader.astro';
 import { getAfterwords } from '../../data/afterwords';
 import { sections } from '../../data/site';
+import { collectCourses } from '../../data/courses';
 export async function getStaticPaths() {
   const ids = new Set<string>();
   const paths = new Set<string>();
   const withAfterword = new Set((await getAfterwords()).map(({post}) => post.id));
-  return (await getCollection('posts')).map(post => {
+  const posts = await getCollection('posts');
+  const courses = collectCourses(posts);
+  return posts.map(post => {
     const {uid, slug} = post.data;
     if (ids.has(uid) || paths.has(slug)) throw new Error('文章编号或网址重复 '+uid+' / '+slug);
     ids.add(uid);
     paths.add(slug);
-    return {params:{slug}, props:{post, hasAfterword: withAfterword.has(post.id)}};
+    const lessons = post.data.course && courses.get(post.data.course.title)?.lessons;
+    return {params:{slug}, props:{post, lessons, hasAfterword: withAfterword.has(post.id)}};
   });
 }
-const {post, hasAfterword} = Astro.props;
+const {post, lessons, hasAfterword} = Astro.props;
 const {Content, headings} = await render(post);
 const {title,date} = post.data;
 const summary = post.data.description ?? post.data.magazine?.lead ??
@@ -26,7 +30,7 @@ const description = (title.endsWith('（示例）') ? '临时替代稿，非站�
 ---
 <Page title={title} description={description} math={post.body?.includes('$')}>
   {post.data.sections.includes('academic') || (post.data.sections.includes('miscellany') && !post.data.sections.includes('literature')) ? (
-    <AcademicReader data={post.data} headings={headings}><Content /></AcademicReader>
+    <AcademicReader data={post.data} headings={headings} lessons={lessons}><Content /></AcademicReader>
   ) : post.data.sections.includes('literature') ? (
     <LiteraryReader data={post.data} hasAfterword={hasAfterword}><Content /></LiteraryReader>
   ) : <main class="paper">
@@ -42,6 +46,10 @@ const description = (title.endsWith('（示例）') ? '临时替代稿，非站�
 
   // 每个正文历史项单独记录来路，清理地址栏后仍能从正文返回原场景。
   const url = new URL(location.href);
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-lesson]')) {
+    const study = url.searchParams.get('study') ?? history.state?.study;
+    link.search = new URLSearchParams({ study: Object.hasOwn(studyScenes, study) ? study : 'writing' }).toString();
+  }
   for (const [param, section, scenes] of [
     ['study', 'academic', studyScenes],
     ['dome', 'miscellany', domeScenes]

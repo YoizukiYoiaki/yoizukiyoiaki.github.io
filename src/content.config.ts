@@ -27,7 +27,14 @@ const posts = defineCollection({
     colophon: z.string().optional(),
     painting: z.string().regex(/^\/[\w/-]+\.(webp|png|jpe?g|avif)$/).optional(),
     subjects: z.array(z.string()).default([]),
+    course: z.object({
+      title: z.string().trim().min(1),
+      order: z.number().int().positive(),
+      unit: z.string().trim().min(1).optional()
+    }).optional(),
     tags: z.array(z.string()).default([])
+  }).refine(data => !data.course || data.sections.includes('academic'), {
+    path: ['course'], message: '系列讲义需要收录在学术区'
   }).refine(data => !data.sections.includes('literature') || !!data.genre, {
     path: ['genre'], message: '文学作品需要填写分类'
   })
