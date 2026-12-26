@@ -7,7 +7,7 @@ import '../styles/home.css';
 const scene = scenes['coast.title'];
 if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
 ---
-<Page home>
+<Page home description="宵月宵明的个人网站。在海边的观测所读数学、物理与天文笔记，翻阅小说和杂学文章，或去客厅看看宵明的画廊。">
   <main class="coast">
     <div class="panorama">
       <img src={scene.src} alt={scene.alt} fetchpriority="high" />

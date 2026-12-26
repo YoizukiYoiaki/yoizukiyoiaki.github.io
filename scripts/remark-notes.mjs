@@ -72,7 +72,7 @@ function dialogue(block, file, track) {
   const frames = turns.map(({name, expression, number, lines}) => {
     if (!lines.length) file.fail(name + '的对白缺少台词', block);
     const portrait = number ? [element('img', [], {
-      src: '/expressions/' + String(number).padStart(2, '0') + '.webp',
+      [track ? 'dataPortrait' : 'src']: '/expressions/' + String(number).padStart(2, '0') + '.webp',
       alt: '宵明 · ' + expression, width: 384, height: 384, loading: 'lazy'
     })] : [];
     return element('div', [
@@ -85,7 +85,9 @@ function dialogue(block, file, track) {
     const content = track[2] ? element('details', [
       label('summary', '涉及后文，点击查看'), box
     ], { className: ['spoiler'] }) : box;
-    return element('details', [label('summary', '段落副音轨'), content], {
+    return element('details', [label('summary', '段落副音轨'), content,
+      ...(track[1] ? [label('small', '本段副音轨为临时替代稿，非站长撰写')] : [])
+    ], {
       className: ['xiaoming', 'commentary', ...(track[1] ? ['sample'] : [])], hidden: true
     });
   }

@@ -60,7 +60,6 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
       </div>
       <h1 id="note-title">
         {magazine ? <WorkTitle title={data.title.replace(/（示例）$/, '')} titleBreak={data.titleBreak} /> : data.title}
-        {sample && <span class="sample-suffix">（示例）</span>}
       </h1>
       {magazine && data.magazine?.lead && (
         <p class="feature-lead">
@@ -71,7 +70,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
         <time datetime={date}>{date}</time>
         {data.subjects.map(id => <span>{subjectLabel(id)}</span>)}
         {data.tags.map(tag => <span>#{tag}</span>)}
-        {sample && <span class="feature-sample">示例</span>}
+        {sample && <span>临时替代稿，非站长撰写</span>}
       </div>
     </div>
     {outline.length > 1 &&

@@ -3,6 +3,7 @@ seriesUid: series-000001
 slug: chapter-02
 order: 20
 title: 第二章
+description: 因为拒绝承认二加二等于五，我被追到了悬崖边。眼前还有一架剑鱼双翼机，可我并不会开飞机。
 ---
 
 我从未想过自己会因为拒绝承认二加二等于五而遭到追捕。

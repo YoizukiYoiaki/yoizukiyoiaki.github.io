@@ -35,6 +35,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       ) : afterword ? (
         <>
           <h1>后记</h1>
+          {afterword.sample && <div class="byline">临时替代稿，非站长撰写</div>}
           <div class="edition" lang="en">AFTERWORD</div>
           <div class="work">《{data.title}》</div>
         </>
@@ -51,13 +52,13 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       data-catalogue={chapter?.catalogue.map(item => item.slug).join(' ')}><slot /></div>
     <DialogueControls />
     {afterword ? (
-      <p class="colophon">{afterword.sample && <small>示例稿</small>}{data.author}</p>
+      !afterword.sample && <p class="colophon">{data.author}</p>
     ) : data.colophon && <p class="colophon">{data.colophon}</p>}
   </article>
   {hasAfterword && (
     <div class="next">
       <div class="rule" aria-hidden="true">✦</div>
-      <a id="afterword" data-track-link href={'/posts/' + data.slug + '/afterword/'}>阅读作者后记 <span aria-hidden="true">→</span></a>
+      <a id="afterword" data-track-link href={'/posts/' + data.slug + '/afterword/'}>阅读后记 <span aria-hidden="true">→</span></a>
     </div>
   )}
   <footer>
@@ -114,6 +115,11 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       const spoiler = note.querySelector<HTMLDetailsElement>('.spoiler');
       summary.textContent = '副音轨 ' + (index + 1) + (spoiler ? '（含剧透）' : '');
       function reveal() {
+        for (const img of note.querySelectorAll<HTMLImageElement>('img[data-portrait]')) {
+          if (img.closest('.spoiler:not([open])')) continue;
+          img.src = img.dataset.portrait!;
+          delete img.dataset.portrait;
+        }
         if (note.getBoundingClientRect().bottom > innerHeight) {
           note.scrollIntoView({ block: 'nearest' });
         }

@@ -25,7 +25,8 @@ const details = [
   <a href="#extra">←　返回客厅</a>
   <div class="speaker">
     <div class="portrait">
-      <img src={initial.src} alt={initial.alt} width="384" height="384" loading="lazy" />
+      <img data-initial={initial.src} alt={initial.alt} width="384" height="384" />
+      <noscript><img src={initial.src} alt={initial.alt} width="384" height="384" /></noscript>
     </div>
     <div class="dialogue">
       <small>宵明</small>
@@ -64,7 +65,7 @@ const details = [
   const image = profile.querySelector('img')!;
   const answer = profile.querySelector<HTMLElement>('#answer')!;
   const questions = profile.querySelectorAll('button');
-  const greeting = { src: image.src, alt: image.alt, reply: answer.textContent };
+  const greeting = { src: image.dataset.initial!, alt: image.alt, reply: answer.textContent };
   function respond(selected?: HTMLButtonElement) {
     for (const button of questions) button.setAttribute('aria-pressed', String(button === selected));
     image.src = selected?.dataset.face ?? greeting.src;
@@ -74,12 +75,14 @@ const details = [
   for (const button of questions) {
     button.addEventListener('click', () => respond(button.ariaPressed === 'true' ? undefined : button));
   }
-  window.addEventListener('hashchange', () => {
+  function openProfile() {
     if (location.hash === '#profile') {
       profile.querySelector('.record')!.scrollTop = 0;
       respond();
     }
-  });
+  }
+  openProfile();
+  window.addEventListener('hashchange', openProfile);
 </script>
 
 <style>
@@ -110,6 +113,7 @@ const details = [
     mask-image: linear-gradient(black 50%,transparent 91%);
   }
   .portrait::after { inset: -2%; border-color: #ffdfa827 }
+  .portrait img:not([src]) { display: none }
   .portrait img {
     position: relative;
     z-index: 1;

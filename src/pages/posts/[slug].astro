@@ -5,7 +5,6 @@ import AcademicReader from '../../components/AcademicReader.astro';
 import LiteraryReader from '../../components/LiteraryReader.astro';
 import { getAfterwords } from '../../data/afterwords';
 import { sections } from '../../data/site';
-import 'katex/dist/katex.min.css';
 export async function getStaticPaths() {
   const ids = new Set<string>();
   const paths = new Set<string>();
@@ -21,8 +20,11 @@ export async function getStaticPaths() {
 const {post, hasAfterword} = Astro.props;
 const {Content, headings} = await render(post);
 const {title,date} = post.data;
+const summary = post.data.description ?? post.data.magazine?.lead ??
+  (post.data.author ? post.data.author + '的' + (post.data.form ?? '作品') : '宵月观测所收录的文章') + '《' + title + '》。';
+const description = (title.endsWith('（示例）') ? '临时替代稿，非站长撰写。' : '') + summary;
 ---
-<Page title={title}>
+<Page title={title} description={description} math={post.body?.includes('$')}>
   {post.data.sections.includes('academic') || (post.data.sections.includes('miscellany') && !post.data.sections.includes('literature')) ? (
     <AcademicReader data={post.data} headings={headings}><Content /></AcademicReader>
   ) : post.data.sections.includes('literature') ? (

@@ -19,7 +19,9 @@ const notes = (await getCollection('posts', ({data}) => data.sections.includes(s
   .sort((a, b) => +b.data.date - +a.data.date);
 const subjects = dome ? [] : [...new Set(notes.flatMap(({data}) => data.subjects))];
 ---
-<Page title={title}>
+<Page title={title} description={dome
+  ? '宵月观测所的个人杂志。从日常遇到的小问题出发，跟着本期特写和延伸阅读，看看好奇心能把人带到哪里。'
+  : '月夜书房里的数学、物理与天文学笔记。按学科查找文章，结合公式、插图与旁注，跟着推导理解一个问题。'}>
   <main class:list={["study", { dome }]} data-scene={fallback} data-param={param}>
     <img id="room" alt={scene.alt} fetchpriority="high" />
     <noscript><img src={scene.src} alt={scene.alt} /></noscript>
@@ -61,7 +63,7 @@ const subjects = dome ? [] : [...new Set(notes.flatMap(({data}) => data.subjects
                   <a class="note" href={'/posts/'+data.slug+'/'}>
                     <div>
                       <time datetime={date}>{date}</time>
-                      <h2>{data.title}</h2>
+                      <h2>{data.title.replace(/（示例）$/, '（临时替代稿）')}</h2>
                       <div class="meta">
                         {data.subjects.map(id => <span>{subjectLabel(id)}</span>)}
                         {data.tags.map(tag => <span class="tag">#{tag}</span>)}

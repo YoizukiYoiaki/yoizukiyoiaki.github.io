@@ -10,6 +10,7 @@
     "dev": "node --watch-path=astro.config.mjs --watch-path=scripts/remark-notes.mjs node_modules/astro/bin/astro.mjs dev --force",
     "check": "astro check",
     "build": "astro build",
+    "verify:pages": "node scripts/verify-pages.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -17,10 +18,12 @@
     "astro": "^6.0.0",
     "katex": "^0.16.22",
     "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "sharp": "0.34.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
+    "parse5": "8.1.1",
     "typescript": "^5.9.3"
   }
 }

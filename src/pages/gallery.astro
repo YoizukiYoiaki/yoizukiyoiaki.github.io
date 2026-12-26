@@ -2,38 +2,15 @@
 import Page from '../layouts/Page.astro';
 import CatalogueToggle from '../components/CatalogueToggle.astro';
 import GalleryProfile from '../components/GalleryProfile.astro';
-import { scenes, studyScenes, domeScenes } from '../data/scenes';
-import expressions from '../data/expressions.json';
+import { album, faces, loungeScenes } from '../data/gallery';
 import '../styles/gallery.css';
 
-const loungeScenes = {
-  empty: { name: '静谧客厅', src: '/lounge-v6.webp', alt: '茶几上摊着相册。拱窗外，石桥斜跨海面，通往岩礁上的观星塔。' },
-  album: { name: '翻阅相册', src: '/lounge-album.webp', alt: '宵明坐在沙发上，低头翻看膝上的海岸相册。' },
-  nap: { name: '夏夜小憩', src: '/lounge-nap.webp', alt: '宵明膝上盖着薄毯，抱着月亮靠枕在沙发上睡着了。' },
-  welcome: { name: '欢迎回来', src: '/lounge-welcome.webp', alt: '宵明坐在落地灯旁的沙发上，双手交叠在膝头，抬眼向你浅浅一笑。' }
-};
-const album = [
-  { name: '海岸初遇', ...scenes['coast.title'] },
-  { name: '月窗书房', ...studyScenes.empty },
-  { name: '灯下回眸', ...studyScenes.writing },
-  { name: '窗边读书', ...studyScenes.reading },
-  { name: '伏案入梦', ...studyScenes.sleeping },
-  { name: '地下藏书室', src: '/library/room.webp', alt: '藏书室的书架、壁炉和画框。' },
-  { name: '星海穹顶', ...domeScenes.empty },
-  { name: '远星观测', ...domeScenes.observe },
-  { name: '仰望星海', ...domeScenes.gaze },
-  { name: '深夜研究', ...domeScenes.research },
-  ...Object.values(loungeScenes)
-];
-const faces = expressions.map((name, i) => ({
-  name, alt: '宵明 · ' + name, src: '/expressions/' + String(i + 1).padStart(2, '0') + '.webp'
-}));
 const collections = [
   { id: 'album', title: 'CG 鉴赏', items: album },
   { id: 'faces', title: '表情鉴赏', items: faces }
 ];
 ---
-<Page title="宵明画廊">
+<Page title="宵明画廊" description="翻开客厅里的相册，查看宵月宵明的人物档案与表情，欣赏海岸、书房和天文台的场景插画。">
   <main class="lounge">
     <img class="interior" id="lounge-scene" alt="" fetchpriority="high" />
     <noscript><img class="interior" src={loungeScenes.empty.src} alt={loungeScenes.empty.alt} /></noscript>
@@ -69,7 +46,10 @@ const collections = [
           <div class="pictures">
             {c.items.map(item => (
               <a href={item.src}>
-                <img src={item.src} alt={item.alt} loading="lazy" />
+                <template>
+                  <img src={'/thumbs' + item.src} alt={item.alt} loading="lazy" decoding="async" />
+                </template>
+                <noscript><img src={'/thumbs' + item.src} alt={item.alt} loading="lazy" /></noscript>
                 <span>{item.name}</span>
               </a>
             ))}
@@ -95,6 +75,16 @@ const collections = [
   const label = viewer.querySelector('span')!;
   let items: HTMLAnchorElement[] = [];
   let index = 0;
+  // 未打开面板的图片留在模板中，首次进入时再交给浏览器懒加载。
+  function loadPanel() {
+    // 直链首次执行模块时，浏览器可能尚未设置 :target。
+    const panel = document.getElementById(location.hash.slice(1));
+    if (!panel?.classList.contains('panel')) return;
+    for (const template of panel.querySelectorAll<HTMLTemplateElement>('.pictures template')) {
+      template.replaceWith(template.content);
+    }
+  }
+  loadPanel();
   function display(i: number) {
     index = (i + items.length) % items.length;
     const item = items[index];
@@ -121,6 +111,7 @@ const collections = [
   };
   window.addEventListener('hashchange', () => {
     viewer.close();
+    loadPanel();
     const panel = document.querySelector('.panel:target');
     if (panel) panel.scrollTop = 0;
   });

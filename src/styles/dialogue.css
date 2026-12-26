@@ -143,6 +143,7 @@
   font-size: max(.94rem, .84em);
   line-height: 1.8;
 }
+.commentary.sample[open] > small { display: block; padding: .5rem 8%; text-align: center; font-size: .82rem; letter-spacing: .04em; color: #d6ccec }
 .commentary summary { cursor: pointer; list-style: none }
 .commentary summary::-webkit-details-marker { display: none }
 .commentary:not([open]) > summary {

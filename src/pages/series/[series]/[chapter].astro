@@ -3,7 +3,6 @@ import { render } from 'astro:content';
 import { getSeries } from '../../../data/series';
 import Page from '../../../layouts/Page.astro';
 import LiteraryReader from '../../../components/LiteraryReader.astro';
-import 'katex/dist/katex.min.css';
 
 export async function getStaticPaths() {
   return (await getSeries()).flatMap(({ data, href, chapters }) =>
@@ -23,6 +22,7 @@ export async function getStaticPaths() {
 const { data, entry, chapter } = Astro.props;
 const { Content } = await render(entry);
 ---
-<Page title={chapter.title + ' · ' + data.title}>
+<Page title={chapter.title + ' · ' + data.title} math={entry.body?.includes('$')}
+  description={'《' + data.title + '》' + chapter.title + '。' + (entry.data.description ?? data.description ?? data.author + '著。')}>
   <LiteraryReader data={data} chapter={chapter}><Content /></LiteraryReader>
 </Page>

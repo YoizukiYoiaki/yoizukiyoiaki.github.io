@@ -3,6 +3,7 @@ seriesUid: series-000001
 slug: chapter-01
 order: 10
 title: 第一章
+description: 什么才算一段好的开场？一个为了原创性而待在宿舍的大学生，遇见了一位不请自来的少女。
 ---
 
 什么是一段好的开场？

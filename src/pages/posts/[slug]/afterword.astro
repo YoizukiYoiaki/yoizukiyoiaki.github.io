@@ -3,7 +3,6 @@ import { render } from 'astro:content';
 import { getAfterwords } from '../../../data/afterwords';
 import Page from '../../../layouts/Page.astro';
 import LiteraryReader from '../../../components/LiteraryReader.astro';
-import 'katex/dist/katex.min.css';
 
 export async function getStaticPaths() {
   return (await getAfterwords()).map(({ post, afterword }) => ({
@@ -14,6 +13,8 @@ export async function getStaticPaths() {
 const { post, afterword } = Astro.props;
 const { Content } = await render(afterword);
 ---
-<Page title={'《' + post.data.title + '》后记'}>
+<Page title={'《' + post.data.title + '》后记'} math={afterword.body?.includes('$')} description={
+  (afterword.data.sample ? '临时替代稿，非站长撰写。' : '') +
+  (afterword.data.description ?? '《' + post.data.title + '》的后记。可从这里回到小说正文或藏书室。')}>
   <LiteraryReader data={post.data} afterword={afterword.data}><Content /></LiteraryReader>
 </Page>

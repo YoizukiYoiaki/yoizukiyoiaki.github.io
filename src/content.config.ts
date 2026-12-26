@@ -2,11 +2,13 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { literaryGenres, sections } from './data/site';
+const description = z.string().trim().min(1).optional();
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/index.md', base: './src/content/posts' }),
   schema: z.object({
     uid: z.string().regex(/^post-[0-9]+$/),
+    description,
     slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     title: z.string().min(1),
     titleBreak: z.number().int().positive().optional(),
@@ -32,7 +34,7 @@ const posts = defineCollection({
 });
 const afterwords = defineCollection({
   loader: glob({ pattern: '**/afterword.md', base: './src/content/posts' }),
-  schema: z.object({ sample: z.boolean().default(false) })
+  schema: z.object({ description, sample: z.boolean().default(false) })
 });
 
 const seriesUid = z.string().regex(/^series-[0-9]+$/);
@@ -41,6 +43,7 @@ const series = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/series' }),
   schema: z.object({
     uid: seriesUid,
+    description,
     slug,
     epigraph: z.string().trim().min(1).optional(),
     title: z.string().min(1),
@@ -55,6 +58,7 @@ const chapters = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/chapters' }),
   schema: z.object({
     seriesUid,
+    description,
     slug,
     order: z.number().int(),
     title: z.string().min(1)

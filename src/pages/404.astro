@@ -1,0 +1,147 @@
+---
+import { getCollection } from 'astro:content';
+import { getSeries } from '../data/series';
+import '../styles/site.css';
+
+const destinations = [
+  ...(await getCollection('posts')).map(({data}) => '/posts/' + data.slug + '/'),
+  ...(await getSeries()).map(work => work.chapters[0].href)
+];
+const lines = [
+  ['……你是怎么进来的？', '我记得这里应该没有路才对。'],
+  ['你也在找出口？', '那就好。我还以为只有我迷路了。'],
+  ['你说你沿着这条走廊走了一圈？', '奇怪，昨天它还是直的。'],
+  ['这条走廊有无穷多扇门。', '很不巧，唯独没有你找的那一扇。']
+];
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>404 · 页面未找到 · 宵月观测所</title>
+  </head>
+  <body>
+    <main>
+      <img class="scene" src="/corridor.webp" fetchpriority="high" alt="月光照进海边的长廊，宵明提着灯，疑惑地望向你。" />
+      <h1>404 <span>页面未找到</span></h1>
+      <section aria-label="走廊里的对白">
+        <div class="speaker"><img src="/yoizuki.svg" width="32" height="32" alt="" />宵月宵明</div>
+        <div id="lines" data-lines={JSON.stringify(lines)}>
+          {lines[0].map(line => <p>「{line}」</p>)}
+        </div>
+        <nav aria-label="选择去向">
+          <a href="/#menu">返回观测所</a>
+          <a href="/" id="previous">回到上一页</a>
+          {destinations.length > 0 && (
+            <a id="wander" href={destinations[0]} data-paths={JSON.stringify(destinations)}>
+              再迷路一次 <small>随机阅读</small>
+            </a>
+          )}
+        </nav>
+      </section>
+    </main>
+    <script>
+      const dialogue = document.querySelector<HTMLElement>('#lines')!;
+      const lines: string[][] = JSON.parse(dialogue.dataset.lines!);
+      const wander = document.querySelector<HTMLAnchorElement>('#wander');
+      const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+      function choose() {
+        const pair = pick(lines);
+        dialogue.querySelectorAll('p').forEach((p, i) => p.textContent = '「' + pair[i] + '」');
+        if (wander) wander.href = pick<string>(JSON.parse(wander.dataset.paths!));
+      }
+      choose();
+      window.addEventListener('pageshow', e => { if (e.persisted) choose(); });
+      document.querySelector('#previous')!.addEventListener('click', event => {
+        if (!(event instanceof MouseEvent) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const navigation = (window as Window & { navigation?: {canGoBack: boolean} }).navigation;
+        if (navigation?.canGoBack || (history.length > 1 && document.referrer)) {
+          event.preventDefault();
+          history.back();
+        }
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  main {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    padding: 8svh 6vw 8svh 9vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(1.4rem, 6svh, 5rem);
+    background: #070e23;
+    text-shadow: 0 2px 8px #030817;
+  }
+  .scene, main::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+    object-fit: cover;
+    object-position: 72% 18%;
+  }
+  main::after {
+    content: "";
+    z-index: -1;
+    background: linear-gradient(90deg, #02081aab, #06102b55 40%, transparent 62%);
+  }
+  h1, .speaker, nav a { display: flex; align-items: center }
+  h1 { margin: 0; font: 400 clamp(4rem, 7.5vw, 9rem)/1 Georgia, serif; letter-spacing: .06em }
+  h1 span {
+    font: 400 clamp(.84rem, 1.15vw, 1.35rem)/1.3 system-ui;
+    color: #d1dcf6;
+    letter-spacing: .28em;
+    border-left: 1px solid #bfceee85;
+    margin-left: 1em;
+    padding-left: 1.5em;
+  }
+  section { width: min(46vw, 42rem) }
+  .speaker {
+    gap: .75em;
+    color: #ffe5ae;
+    letter-spacing: .18em;
+    font-size: clamp(1.1rem, 1.5vw, 1.8rem);
+  }
+  .speaker::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg,#ffe3a986,transparent) }
+  #lines { margin: 1em 0 1.55em -.5em; font-size: clamp(1.1rem,1.55vw,1.9rem); letter-spacing: .05em }
+  p { margin: 0; text-wrap: pretty }
+  nav { display: grid; gap: 0; justify-content: stretch; max-width: 22rem }
+  nav a {
+    min-height: 44px;
+    padding: .5em .4em;
+    font-size: clamp(1rem, 1.27vw, 1.45rem);
+    letter-spacing: .16em;
+    border-bottom: 1px solid;
+    border-image: linear-gradient(90deg,#bfceee69,transparent) 1;
+  }
+  nav a::before { content: "✦"; margin-right: 1.1em; font-size: .75em; color: #ffdfa4 }
+  nav a:is(:hover,:focus-visible) { background: linear-gradient(90deg,#829bec26,transparent) }
+  small { margin-left: 1.25em; letter-spacing: .12em }
+  @media (max-aspect-ratio: 1/1), (max-width: 620px) and (orientation: portrait) {
+    main { justify-content: space-between; padding: 5svh 7vw 4svh; gap: 28svh }
+    .scene { height: 74%; object-position: 83% top }
+    main::after { background: linear-gradient(transparent 32%, #070e2399 47%, #070e23 73%) }
+    h1 { flex-direction: column; align-items: flex-start; gap: .15em; font-size: clamp(3rem, 12vw, 5rem) }
+    h1 span { border: none; margin: 0; padding: 0; letter-spacing: .22em }
+    section { width: 100% }
+    #lines { font-size: clamp(.96rem, 3.9vw, 1.3rem); margin-block: .6em .85em }
+    nav { max-width: none }
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    main { padding: 4svh 6vw; gap: .85rem }
+    h1 { font-size: 2.65rem }
+    section { width: 51vw }
+    #lines { margin-block: .4em; font-size: .94rem; line-height: 1.6 }
+    nav a { padding-block: .25em; font-size: .94rem }
+  }
+</style>

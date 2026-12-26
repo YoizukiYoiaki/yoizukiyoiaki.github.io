@@ -12,7 +12,7 @@ export async function getStaticPaths() {
 }
 const {data, chapters} = Astro.props;
 ---
-<Page title={data.title}>
+<Page title={data.title} description={data.description ?? data.author + '的' + data.form + '《' + data.title + '》，' + data.status + '。查看作品简介与章节目录。'}>
   <LibraryScene>
     <a class="back" href="/literature/">←　返回藏书目录</a>
     <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>

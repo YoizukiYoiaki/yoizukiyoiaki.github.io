@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" fill="#edf1ff" role="img" aria-labelledby="name">
+  <title id="name">宵月观测所</title>
+  <defs>
+    <path id="star" d="M0-1C.085-.24 .2-.1 1 0 .2.1 .085.24 0 1-.085.24-.2.1-1 0-.2-.1-.085-.24 0-1Z"/>
+  </defs>
+  <!-- 天津四、织女星、牛郎星。中心距按 23.85 : 34.20 : 38.01 排列。 -->
+  <use href="#star" transform="translate(179 163) scale(38 57)"/>
+  <use href="#star" transform="translate(258 103) scale(24 32)"/>
+  <use href="#star" transform="translate(322.237 229.922) scale(16 21)"/>
+  <path d="M182 37C83 81 37 182 79 261C99 299 132 322 163 322
+    C195 322 238 283 303 283C351 283 395 305 424 333
+    C332 282 271 324 194 346C127 365 61 363 16 339
+    Q65 352 127 342C55 321 17 269 17 201C17 124 88 53 182 37Z"/>
+  <path d="M265 377C323 372 351 354 444 373Q359 371 265 377Z" transform="translate(-122)"/>
+  <path d="M99 392Q137 399 178 394Q218 389 267 392C204 397 173 416 99 392Z"/>
+</svg>

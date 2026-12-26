@@ -27,7 +27,7 @@ const topics = data ? [...new Set([...data.subjects.map(subjectLabel), ...data.t
         <div class="topics">
           {data.magazine?.column && <strong>{data.magazine.column}</strong>}
           {topics.map(topic => <span>{topic}</span>)}
-          {sample && <span>示例</span>}
+          {sample && <span>临时替代稿</span>}
         </div>
         <span class="read">开始阅读 <span aria-hidden="true">⟶</span></span>
       </a>
