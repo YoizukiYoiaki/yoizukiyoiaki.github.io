@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import { english, serif, symbol } from './brand';
 
 const backgrounds = {
@@ -54,7 +54,7 @@ function lettering({scene, title, titleBreak, subtitle}: Card) {
 }
 
 export async function renderCard(card: Card) {
-  const layers: sharp.OverlayOptions[] = [];
+  const layers: OverlayOptions[] = [];
   // 按藏书室原图比例先嵌入画作，再居中裁切为分享图。
   if (card.scene === 'literature') {
     const painting = await sharp('public/library/summer.webp').resize(219,119)
