@@ -2,10 +2,153 @@
 import Page from '../layouts/Page.astro';
 ---
 <Page title="关于本站">
-  <main class="paper">
-    <small>YOIZUKI OBSERVATORY</small>
-    <h1>关于本站</h1>
-    <p>宵月宵明<br/>U of T Math&amp;Phy&amp;Astro</p>
-    <a class="return" href="/#menu">←　返回四区菜单</a>
+  <main class="about">
+    <div class="dawn">
+      <img src="/coast-dawn.webp" width="1670" height="941" fetchpriority="high"
+        alt="黎明前，海面泛起淡紫色的微光。石阶空了，观星塔下的书房还亮着灯。" />
+      <div class="title">
+        <h1>关于本站</h1>
+        <span lang="en">ABOUT THE OBSERVATORY</span>
+      </div>
+      <a class="intro" href="#me" aria-label="一座建立在互联网边缘的私人观测所。阅读 About Me">
+        一座建立在互联网边缘的私人观测所。
+        <svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true">
+          <path d="M2 3 12 10 22 3" fill="none" stroke="currentColor"/>
+        </svg>
+      </a>
+    </div>
+    <div class="contents">
+      <section id="me" aria-labelledby="about-me">
+        <div class="signature">
+          <h2 id="about-me" lang="en">About Me</h2>
+          <p class="name">宵月宵明</p>
+          <p class="study" lang="en">U of T · Math &amp; Phy &amp; Astro</p>
+        </div>
+        <div class="words">
+          <p>原则上主业是数学、物理、天文学。</p>
+          <p>然而经常把自己的算力浪费在写小说，或是研究一些莫名其妙的问题上。</p>
+          <p>兴趣广泛，水平有限。</p>
+        </div>
+      </section>
+      <div class="divider" aria-hidden="true">✦</div>
+      {/* 建站随笔由站长撰写，收录后在这里展示。 */}
+      <section class="essay" aria-labelledby="essay-title">
+        <h2 id="essay-title">建站随笔</h2>
+        <p>暂留白</p>
+      </section>
+      <footer><a href="/#menu">←　返回四区菜单</a></footer>
+    </div>
   </main>
 </Page>
+
+<style>
+  :global(html:has(.about)) { color-scheme: dark; scrollbar-color: #545777 #090f23 }
+  :global(body:has(.about) header) {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    padding: 1.1rem 5vw;
+    background: linear-gradient(#03081a99, transparent);
+    border: 0;
+    text-shadow: 0 1px 5px #02071c;
+  }
+  .about {
+    --gold: #f5dab1;
+    --night: #090f23;
+    color: #f6f3ff;
+    background: radial-gradient(ellipse at bottom left, #1b1c39, transparent 60%), var(--night);
+  }
+  .dawn {
+    position: relative;
+    height: clamp(49vw, 94svh, 62vw);
+    background: linear-gradient(#050e33, #101d4d 48%, transparent 92%);
+    text-align: center;
+    text-shadow: 0 2px 12px #030721;
+  }
+  .dawn img {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: min(100%, 56.35vw);
+    object-fit: cover;
+    object-position: 50% 10%;
+    mask-image: linear-gradient(transparent, black 12% 68%, transparent 100%);
+  }
+  .title {
+    position: absolute;
+    inset: max(4.25rem, 11%) 0 auto;
+  }
+  h1 {
+    font-size: clamp(2rem, 3.65vw, 4.5rem);
+    margin: 0 0 .4rem;
+    letter-spacing: .27em;
+    text-indent: .27em;
+  }
+  .title span, .intro, .divider { display: flex; align-items: center; justify-content: center }
+  .title span, .signature h2 {
+    color: var(--gold);
+    font: .82rem/1.6 Georgia, serif;
+    letter-spacing: .27em;
+    text-transform: uppercase;
+  }
+  .title span { gap: 1.2rem }
+  .title span::before, .title span::after, .divider::before, .divider::after {
+    content: "";
+    width: 4rem;
+    height: 1px;
+    background: linear-gradient(90deg,transparent,currentColor);
+    opacity: .6;
+  }
+  .title span::after, .divider::after { transform: scaleX(-1) }
+  .intro {
+    position: absolute;
+    inset: auto 0 0;
+    flex-direction: column;
+    padding: 1rem 0;
+    gap: 1rem;
+    letter-spacing: .14em;
+    font-size: clamp(.9rem,1.3vw,1.35rem);
+  }
+  .intro svg { color: var(--gold) }
+  .contents {
+    width: min(56rem, 88vw);
+    margin-inline: auto;
+    padding-bottom: 4rem;
+  }
+  #me {
+    padding-top: clamp(3rem, 8vw, 7.5rem);
+    display: grid;
+    grid-template-columns: 35% 1fr;
+    gap: 5%;
+  }
+  h2, p { margin: 0; font-weight: normal }
+  .name { font-size: clamp(1.9rem,3vw,2.65rem); letter-spacing: .16em; margin-top: .4rem }
+  .study { color: #bec7e4; font: 1rem/1.8 Georgia, serif; letter-spacing: .04em }
+  .words { line-height: 2; letter-spacing: .045em; color: #e4e7f5 }
+  .words p + p { margin-top: .9em }
+  .divider { margin-block: 4rem; gap: 1rem; color: var(--gold); font-size: .85rem }
+  .divider::before, .divider::after { width: 42%; opacity: .3 }
+  .essay, footer { text-align: center }
+  .essay h2 { letter-spacing: .2em; font-size: 1.5rem }
+  .essay p { margin-top: 1rem; color: #b6bed9; font-size: .95rem; letter-spacing: .16em }
+  footer { margin-top: 5rem; letter-spacing: .12em; font-size: .95rem; color: #d7dbef }
+  footer a { display: inline-block; padding: .65rem }
+  @media (max-width: 1000px), (max-height: 650px) {
+    .dawn { height: calc(56.35vw + 6rem) }
+    .title { top: 4.5rem }
+  }
+  @media (max-width: 760px) {
+    :global(body:has(.about) header) { padding: .85rem .25rem; gap: .3rem }
+    :global(body:has(.about) header > a) { display: none }
+    :global(body:has(.about) nav) { gap: 3vw; font-size: clamp(.72rem,3.2vw,.9rem) }
+    .dawn { height: calc(86vw + 12rem) }
+    .dawn img { height: 86vw; object-position: 55% center; mask-image: linear-gradient(transparent,black 16% 72%,transparent) }
+    .title { top: 5.4rem }
+    .title span { font-size: .68rem; gap: .7rem; letter-spacing: .2em }
+    .title span::before, .title span::after { width: 2rem }
+    .intro { font-size: clamp(.82rem,3.6vw,1rem); gap: .65rem; padding-bottom: .4rem; letter-spacing: .07em }
+    #me { grid-template-columns: 1fr; gap: 1.75rem; font-size: 1.02rem }
+    .name { margin-top: .2rem }
+    .divider { margin-block: 2.8rem }
+  }
+</style>

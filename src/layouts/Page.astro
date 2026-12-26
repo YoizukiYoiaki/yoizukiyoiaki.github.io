@@ -16,7 +16,7 @@ const { title, home = false } = Astro.props;
     {!home && <a href="/#menu">宵月观测所</a>}
     <nav aria-label="常规导航">
       {sections.map(s => <a href={'/'+s.id+'/'} aria-current={Astro.url.pathname === '/'+s.id+'/' ? 'page' : undefined}>{s.name}</a>)}
-      <a href="/about/">关于本站</a>
+      <a href="/about/" aria-current={Astro.url.pathname === '/about/' ? 'page' : undefined}>关于本站</a>
     </nav>
   </header>
   <slot />
