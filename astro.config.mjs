@@ -3,6 +3,7 @@ import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import remarkNotes from './scripts/remark-notes.mjs';
+import references from './scripts/rehype-references.mjs';
 import { writeSearchFiles } from './scripts/search-files.mjs';
 
 // 行内公式与紧随的中文标点一起换行，避免句号单独出现在行首。
@@ -43,7 +44,7 @@ export default defineConfig({
         footnoteBackLabel: (index, reuse) =>
           '返回正文第 ' + (index + 1) + ' 条脚注' + (reuse > 1 ? '的第 ' + reuse + ' 处引用' : '')
       },
-      rehypePlugins: [rehypeKatex, keepMathPunctuation]
+      rehypePlugins: [references, rehypeKatex, keepMathPunctuation]
     })
   }
 });

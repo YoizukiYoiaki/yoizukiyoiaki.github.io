@@ -195,6 +195,86 @@ body:has(.reader) {
   border: 1px solid #94b9ec60;
   font-size: 1rem;
   line-height: 1.75;
+  letter-spacing: .025em;
+  text-align: left;
+  border-radius: .35rem;
+}
+.footnote-preview strong {
+  display: block;
+  font: .86rem/1.7 system-ui, sans-serif;
+  letter-spacing: .08em;
+  color: var(--gold);
+  margin-bottom: .25em;
+}
+.prose .bibliography, .prose .footnote-preview:has(strong) {
+  font-family: Georgia, "Times New Roman", var(--reader-font, "Songti SC", SimSun, serif);
+}
+
+/* 文献编号与金色上标脚注分开。连续引用仍是独立的触摸目标。 */
+.prose .citation {
+  color: #9bd7ff;
+  text-decoration: none;
+  font: .88em/1 Georgia, serif;
+  letter-spacing: .025em;
+  padding: .35em .2em;
+  white-space: nowrap;
+  scroll-margin-block: 32vh;
+}
+.prose .bibliography {
+  list-style: none;
+  padding: 0;
+  font-size: max(1rem, .93em);
+  line-height: 1.65;
+  letter-spacing: .012em;
+  color: #d8e2f3;
+}
+.bibliography > li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) 5em;
+  column-gap: .85em;
+  align-items: baseline;
+  padding: .9em 0;
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-block: 28vh;
+}
+.ref-number {
+  text-align: right;
+  color: #9bd7ff;
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: .9em;
+}
+.ref-source a { text-underline-offset: .18em; word-break: keep-all }
+.ref-source a:is([href^="https://"], [href^="http://"])::after {
+  content: "↗";
+  font: .78em system-ui, sans-serif;
+  margin-left: .15em;
+}
+.ref-returns { display: flex; justify-content: end; flex-wrap: wrap }
+.prose .ref-returns a {
+  min-width: 2.2em;
+  line-height: 2;
+  text-align: center;
+  text-decoration: none;
+  border-radius: .35em;
+  color: var(--quiet);
+}
+.ref-returns sup { line-height: 0; margin-left: .1em }
+.bibliography > li:target, .prose .citation:target {
+  background: #8bcaff12;
+  outline: 1px solid #8bcaff66;
+  outline-offset: .15em;
+}
+.bibliography > li:target .from-here,
+.prose .ref-returns a:is(:hover, :focus-visible) {
+  color: var(--gold);
+  background: #ffdc9320;
+}
+@media (max-width: 600px) {
+  .bibliography > li { grid-template-columns: 2.3em minmax(0, 1fr); column-gap: .6em; padding-bottom: .4em }
+  .ref-returns { grid-column: 2 }
+  .prose .ref-returns a { min-width: 44px; line-height: 44px }
+  .prose .citation { padding-inline: .3em }
 }
 .prose .footnotes {
   margin-top: 2.6rem;

@@ -128,34 +128,51 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     wide.addEventListener('change', placeNotes);
   }
 
-  // 保留原生脚注链接和回链，悬停时额外提供短预览。
-  for (const ref of document.querySelectorAll<HTMLAnchorElement>('.prose [data-footnote-ref]')) {
-    const footnote = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
-    if (!footnote) continue;
-    const copy = footnote.cloneNode(true) as HTMLElement;
+  // 脚注与文献保留原生往返锚点。预览只取正文，不复制链接、编号和回链。
+  const prose = document.querySelector<HTMLElement>('.reader .prose')!;
+  const preview = document.createElement('div');
+  preview.className = 'footnote-preview';
+  preview.hidden = true;
+  preview.setAttribute('aria-hidden', 'true');
+  prose.append(preview);
+  const hide = () => { preview.hidden = true; };
+  preview.onpointerleave = hide;
+  for (const ref of prose.querySelectorAll<HTMLAnchorElement>('[data-footnote-ref], .citation')) {
+    const target = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
+    if (!target) continue;
+    const source = target.querySelector('.ref-source');
+    if (source) {
+      ref.addEventListener('click', () => {
+        for (const back of target.querySelectorAll<HTMLAnchorElement>('.ref-returns a')) {
+          back.classList.toggle('from-here', back.hash === '#' + ref.id);
+        }
+      });
+    }
+    const copy = (source ?? target).cloneNode(true) as HTMLElement;
     copy.querySelectorAll('[data-footnote-backref]').forEach(el => el.remove());
     const content = copy.textContent?.trim() ?? '';
     if (!content || copy.querySelector('.katex, img, pre')) continue;
-    const preview = document.createElement('span');
-    preview.className = 'footnote-preview';
-    preview.setAttribute('aria-hidden', 'true');
-    preview.textContent = content.length > 120 ? content.slice(0, 120) + '…' : content;
-    ref.after(preview);
-    const hide = () => { preview.hidden = true; };
     const show = () => {
+      preview.textContent = source || content.length <= 120 ? content : content.slice(0, 120) + '…';
+      if (source) {
+        const title = document.createElement('strong');
+        title.textContent = '参考文献 ' + ref.textContent;
+        preview.prepend(title);
+      }
       preview.hidden = false;
       const anchor = ref.getBoundingClientRect();
       const column = preview.offsetParent!.getBoundingClientRect();
-      const left = anchor.left - column.left - preview.offsetWidth / 2;
+      const left = anchor.left + anchor.width / 2 - column.left - preview.offsetWidth / 2;
       preview.style.left = Math.max(0, Math.min(left, column.width - preview.offsetWidth)) + 'px';
       const above = anchor.bottom + preview.offsetHeight > innerHeight && anchor.top > preview.offsetHeight;
       preview.style.top = (above ? anchor.top - preview.offsetHeight : anchor.bottom) - column.top + 'px';
     };
-    hide();
     ref.addEventListener('pointerenter', event => {
       if (event.pointerType === 'mouse') show();
     });
-    ref.parentElement!.addEventListener('pointerleave', hide);
+    ref.addEventListener('pointerleave', event => {
+      if (!(event.relatedTarget instanceof Node && preview.contains(event.relatedTarget))) hide();
+    });
     ref.addEventListener('focus', () => {
       if (ref.matches(':focus-visible') && !ref.matches(':target')) show();
     });
@@ -163,14 +180,12 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     ref.addEventListener('click', hide);
   }
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      document.querySelectorAll<HTMLElement>('.footnote-preview').forEach(el => el.hidden = true);
-    }
+    if (event.key === 'Escape') hide();
   });
+  window.addEventListener('resize', hide);
 
   const tools = document.querySelector<HTMLElement>('.type-tools');
   if (tools && !tools.closest('[data-dome]')) {
-    const prose = document.querySelector<HTMLElement>('.prose')!;
     const [smaller, reset, larger] = tools.querySelectorAll('button');
     let step = 0;
     function resize(next: number) {
