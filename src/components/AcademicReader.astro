@@ -69,16 +69,25 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
       </h1>
       {magazine && data.magazine?.lead && (
         <p class="feature-lead">
-          {data.magazine.lead.split(/(?<=[，。！？；])/u).map(phrase => <span>{phrase}</span>)}
+          {data.magazine.lead.split(/(?<=[，。、！？；])/u).map(phrase => <span>{phrase}</span>)}
         </p>
       )}
       <div class="byline">
+        {data.author && <span class="post-author">{data.author}</span>}
         <time datetime={date}>{date}</time>
         {data.course && <span>第 {data.course.order} 讲</span>}
         {data.subjects.map(id => <span>{subjectLabel(id)}</span>)}
         {data.tags.map(tag => <span>#{tag}</span>)}
         {sample && <span>临时替代稿，非站长撰写</span>}
       </div>
+      {magazine && <div class="article-bookmark" data-article={data.uid} hidden>
+        <button type="button" class="resume-article">
+          <span aria-hidden="true">✦</span>
+          <span class="resume-label"></span>
+          <span class="resume-section"></span>
+        </button>
+        <button type="button" class="clear-article" aria-label="清除本文阅读进度" title="清除本文阅读进度">×</button>
+      </div>}
     </div>
     {data.course && <details class="course-index">
       <summary>{data.course.title} · 全套目录</summary>
@@ -106,6 +115,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
   </footer>
 </main>
 <script>
+  import { trackArticle } from '../scripts/article-progress';
   // 旁注只在初次打开宽屏页面时展开，之后尊重读者手动选择。
   if (matchMedia('(min-width: 78rem)').matches) {
     for (const note of document.querySelectorAll<HTMLDetailsElement>('.annotated .sidenote')) {
@@ -130,6 +140,8 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
 
   // 脚注与文献保留原生往返锚点。预览只取正文，不复制链接、编号和回链。
   const prose = document.querySelector<HTMLElement>('.reader .prose')!;
+  const bookmark = document.querySelector<HTMLElement>('.reader[data-dome] .article-bookmark');
+  if (bookmark) trackArticle(prose, bookmark);
   const preview = document.createElement('div');
   preview.className = 'footnote-preview';
   preview.hidden = true;

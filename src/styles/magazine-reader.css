@@ -123,6 +123,29 @@ body:has(.reader[data-dome]) { background: #091426 }
   margin-block: .85rem 1.15rem;
 }
 .feature-lead span { display: inline-block; max-width: 100% }
+.reader[data-dome] .post-author { color: var(--gold); letter-spacing: .12em }
+.article-bookmark:not([hidden]) {
+  display: flex;
+  align-items: center;
+  margin-top: 1.15rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--quiet);
+  font: .9rem/1.6 system-ui, sans-serif;
+}
+.resume-article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .15em .7rem;
+  min-width: 0;
+  padding: .4rem 0;
+  text-align: left;
+}
+.resume-article > :first-child { grid-row: span 2; color: var(--gold) }
+.resume-label { color: var(--gold); letter-spacing: .08em }
+.resume-section { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.clear-article { margin-left: auto; min-width: 44px; min-height: 44px; font-size: 1.1rem }
+.article-bookmark button:hover { color: var(--gold) }
 .reader[data-dome] .note-heading::after {
   content: "✦";
   position: absolute;

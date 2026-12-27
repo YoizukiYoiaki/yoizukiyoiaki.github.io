@@ -48,6 +48,12 @@ import '../styles/dialogue.css';
       setMode(false);
       continue;
     }
+    box.addEventListener('resume-turn', event => {
+      const index = (event as CustomEvent<number>).detail;
+      if (!turns[index]) return;
+      current = index;
+      if (box.classList.contains('sequence')) display(index);
+    });
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'expand-lines';
@@ -67,6 +73,7 @@ import '../styles/dialogue.css';
       // 长对白展开时留在当前句，从文末切回时让当前句回到视口。
       const next = anchor.getBoundingClientRect();
       window.scrollBy({top: next.top - Math.max(0, top), behavior: 'instant'});
+      box.closest('.prose')?.dispatchEvent(new Event('reader-layout'));
     };
     groups.push(render);
     render(full);
@@ -91,6 +98,7 @@ import '../styles/dialogue.css';
         window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: 'instant'});
       }
       try { localStorage.setItem(key, full ? 'full' : 'sequence'); } catch { /* 仅本页 */ }
+      document.querySelector('.reader .prose')?.dispatchEvent(new Event('reader-layout'));
     };
   }
 </script>

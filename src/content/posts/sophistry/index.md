@@ -4,6 +4,10 @@ slug: sophistry
 title: 诡辩哲学的数学原理
 date: 2026-12-27
 sections: [miscellany]
+author: 宵月宵明
+tags: [数学, 哲学, AI创作]
+magazine:
+  lead: 为了证明本站所有插画均由人类绘制，笔者先后研究了一个像素的决定权、一本词典中的循环依赖，以及一位美少女的身高。
 description: 本文试图证明宵月观测所的所有插画均由人类绘制。为此，笔者先后研究了一个像素的决定权、一本词典中的循环依赖以及一位美少女的身高。
 ---
 
@@ -381,8 +385,10 @@ $$
 根据双条件命题的定义，上式等价于
 
 $$
-\forall x\in X,\quad
-(P(x)\implies Q(x))\land(Q(x)\implies P(x)).
+\begin{aligned}
+\forall x\in X,\quad & (P(x)\implies Q(x))\\
+& \land (Q(x)\implies P(x)).
+\end{aligned}
 $$
 
 因此，若希望说明该定义未能准确刻画原有概念，
@@ -1232,7 +1238,7 @@ $\square$
 
 #### Toulmin Model
 
-在上学期修读 HPS100时，笔者接触到了一种由英国哲学家 Stephen Toulmin 提出的论证分析模型，即 Toulmin Model。[13]
+在上学期修读 HPS100 时，笔者接触到了一种由英国哲学家 Stephen Toulmin 提出的论证分析模型，即 Toulmin Model。[13]
 
 完整的 Toulmin Model 包含六个组成部分。[14] 出于篇幅以及笔者对该课程知识掌握程度的双重考虑，本文暂且只讨论其中三个。
 
