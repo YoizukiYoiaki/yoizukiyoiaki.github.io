@@ -1,6 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 
 export interface Lesson {
+  uid: string;
   slug: string;
   title: string;
   order: number;
@@ -13,7 +14,7 @@ export function collectCourses(posts: CollectionEntry<'posts'>[]) {
     const { course, title, slug } = data;
     if (!course) continue;
     const group = courses.get(course.title) ?? { lessons: [] as Lesson[], subjects: new Set<string>() };
-    group.lessons.push({ title, slug, order: course.order, unit: course.unit });
+    group.lessons.push({ uid: data.uid, title, slug, order: course.order, unit: course.unit });
     data.subjects.forEach(id => group.subjects.add(id));
     courses.set(course.title, group);
   }

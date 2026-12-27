@@ -51,6 +51,7 @@ body:has(.reader) {
 .reader time:not(:last-child) { border-right: 1px solid var(--rule); padding-right: 1rem }
 .reader .outline { margin-bottom: 2rem; color: var(--quiet); font-size: 1rem }
 .reader .course-index { margin-bottom: 1rem; font-size: 1rem }
+.reader .finish-lesson { color: var(--gold); font-size: .95rem; padding: .75rem 0 }
 .reader .lesson-links { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); gap: .7rem; font-size: 1rem }
 .reader .lesson-links a { max-width: 100%; padding: .5rem 0; color: var(--gold); text-decoration: none }
 .reader .lesson-links a:last-child:not(:first-child) { margin-left: auto }

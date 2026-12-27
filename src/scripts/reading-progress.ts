@@ -32,15 +32,24 @@ export function readingRange(story: HTMLElement) {
   return {start, end, percent};
 }
 
-export function trackReading(story: HTMLElement) {
-  const key = progressKey(story.dataset.series!);
-  const chapter = story.dataset.chapter!;
-  const catalogue = story.dataset.catalogue!.split(' ');
-  const paragraphs = [...story.querySelectorAll<HTMLElement>(':scope > p')];
+interface CourseReading {
+  series: string;
+  chapter: string;
+  catalogue: string[];
+  panel: HTMLElement;
+}
+
+export function trackReading(story: HTMLElement, course?: CourseReading) {
+  const key = progressKey(course?.series ?? story.dataset.series!);
+  const chapter = course?.chapter ?? story.dataset.chapter!;
+  const catalogue = course?.catalogue ?? story.dataset.catalogue!.split(' ');
+  // 讲义的标题、公式、插图和列表也可作为定位点。
+  const paragraphs = [...story.querySelectorAll<HTMLElement>(course ? ':scope > *' : ':scope > p')];
   if (!paragraphs.length) return;
 
   // 只在主动续读时定位。刷新及前进后退沿用浏览器自己的页面位置。
-  if (location.hash === '#resume') {
+  function restore() {
+    if (location.hash !== '#resume') return;
     history.replaceState(history.state, '', location.pathname + location.search);
     const saved = readProgress(key);
     if (saved?.chapter === chapter) {
@@ -55,16 +64,16 @@ export function trackReading(story: HTMLElement) {
   let lastY = scrollY;
   let lastWidth = story.clientWidth;
   let timer: number | undefined;
-  function save() {
-    if (timer === undefined) return;
+  function savePosition(complete = false) {
+    if (!complete && timer === undefined) return;
     clearTimeout(timer);
     timer = undefined;
     // 窗口变宽或变窄时，浏览器为保持正文位置可能自动滚动。
     if (story.clientWidth !== lastWidth) return;
     // 回到页首使用返回链接时，保留此前的阅读位置。
-    if (scrollY <= 0) return;
+    if (!complete && scrollY <= 0) return;
     const first = paragraphs[0].getBoundingClientRect();
-    const { percent } = readingRange(story);
+    const percent = complete ? 100 : readingRange(story).percent;
     if (percent < 100 && first.top > first.height) return;
     let low = 0, high = paragraphs.length - 1;
     while (low < high) {
@@ -78,11 +87,15 @@ export function trackReading(story: HTMLElement) {
     const progress: Progress = {
       chapter, paragraph: low,
       knownLatest: known < 0 ? catalogue.at(-1) : catalogue[Math.max(known, catalogue.indexOf(chapter))],
-      offset: Math.max(-1, Math.min(1, -rect.top / rect.height)),
+      offset: Math.max(-1, Math.min(1, -rect.top / Math.max(1, rect.height))),
       percent
     };
-    try { localStorage.setItem(key, JSON.stringify(progress)); } catch { /* 无存储权限 */ }
+    try {
+      localStorage.setItem(key, JSON.stringify(progress));
+      course?.panel.dispatchEvent(new Event('progress-change'));
+    } catch { /* 无存储权限 */ }
   }
+  const save = () => savePosition();
   window.addEventListener('scroll', () => {
     if (scrollY === lastY) return;
     lastY = scrollY;
@@ -98,10 +111,40 @@ export function trackReading(story: HTMLElement) {
     lastY = scrollY;
   });
   // 排版改变引起的滚动不算阅读，下一次正常滚动仍需按新宽度保存。
-  story.addEventListener('reader-layout', () => {
+  function resetLayout() {
+    clearTimeout(timer);
+    timer = undefined;
     lastWidth = story.clientWidth;
     lastY = scrollY;
-  });
+  }
+  story.addEventListener('reader-layout', resetLayout);
+  if (course) {
+    // 一屏内能读完的讲义可能从未滚动，允许读者明确标记读完。
+    const finish = document.querySelector<HTMLButtonElement>('.finish-lesson')!;
+    const updateFinish = () => {
+      const mark = readProgress(key);
+      finish.hidden = story.offsetHeight > innerHeight ||
+        (mark?.chapter === chapter && mark.percent === 100);
+    };
+    finish.onclick = () => savePosition(true);
+    new ResizeObserver(updateFinish).observe(story);
+    window.addEventListener('resize', updateFinish);
+    window.addEventListener('storage', updateFinish);
+    window.addEventListener('pageshow', updateFinish);
+    course.panel.addEventListener('progress-change', updateFinish);
+    course.panel.addEventListener('progress-clear', updateFinish);
+    course.panel.addEventListener('progress-clear', resetLayout);
+    window.addEventListener('hashchange', resetLayout);
+    // 等待公式字体和图片完成布局，再按段落比例恢复位置。
+    if (location.hash === '#resume') {
+      const resume = () => { restore(); resetLayout(); };
+      if (document.readyState === 'complete') resume();
+      else window.addEventListener('load', resume, { once: true });
+    }
+  } else {
+    restore();
+    resetLayout();
+  }
   window.addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) save();

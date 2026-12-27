@@ -4,10 +4,10 @@ interface Props { lessons: Lesson[]; current?: string }
 const { lessons, current } = Astro.props;
 ---
 <ol class="lessons">
-  {lessons.map(({ slug, title, order, unit }, i) => (
+  {lessons.map(({ uid, slug, title, order, unit }, i) => (
     <li>
       {unit && unit !== lessons[i - 1]?.unit && <strong>{unit}</strong>}
-      <a href={'/posts/'+slug+'/'} data-lesson aria-current={slug === current ? 'page' : undefined}>
+      <a href={'/posts/'+slug+'/'} data-lesson={uid} aria-current={slug === current ? 'page' : undefined}>
         <span>第 {order} 讲</span>{title}
       </a>
     </li>
@@ -18,5 +18,6 @@ const { lessons, current } = Astro.props;
   strong { display: block; padding-top: .7rem; color: var(--gold); font-weight: normal; letter-spacing: .1em }
   a { display: flex; align-items: baseline; gap: 1rem; padding: .6rem .4rem; line-height: 1.65; text-decoration: none; outline-offset: -2px }
   span { flex: none; color: #bed1ef; font-size: .86rem }
+  a[data-mark]::after { content: attr(data-mark); margin-left: auto; color: var(--gold); white-space: nowrap; font-size: .85rem }
   a:is(:hover,:focus-visible,[aria-current]) { color: var(--gold); background: #99caff14 }
 </style>

@@ -8,6 +8,7 @@ import { sections } from '../data/site';
 import { subjectLabel } from '../data/subjects';
 import { collectCourses } from '../data/courses';
 import LessonList from './LessonList.astro';
+import CourseBookmark from './CourseBookmark.astro';
 
 interface Props { section: 'academic' | 'miscellany' }
 const { section } = Astro.props;
@@ -73,6 +74,7 @@ const singles = notes.filter(({ data }) => !data.course);
                   </summary>
                   <LessonList lessons={group.lessons} />
                 </details>
+                <CourseBookmark title={name} />
               </li>
             ))}
             {singles.map(({data}) => {

@@ -11,6 +11,7 @@ import MagazineViewer from './MagazineViewer.astro';
 import ReadingMenu from './ReadingMenu.astro';
 import WorkTitle from './WorkTitle.astro';
 import LessonList from './LessonList.astro';
+import CourseBookmark from './CourseBookmark.astro';
 import type { Lesson } from '../data/courses';
 
 interface Props {
@@ -91,6 +92,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     </div>
     {data.course && <details class="course-index">
       <summary>{data.course.title} · 全套目录</summary>
+      <CourseBookmark title={data.course.title} />
       <LessonList lessons={lessons} current={data.slug} />
     </details>}
     {outline.length > 1 &&
@@ -100,7 +102,8 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
           {outline.map(h => <li class:list={{sub: h.depth === 3}}><a href={'#'+h.slug}>{h.text}</a></li>)}
         </ol>
       </details>}
-    <div class="prose"><slot /></div>
+    <div class="prose" data-lesson-id={data.course && data.uid}><slot /></div>
+    {data.course && <button type="button" class="finish-lesson" hidden>标记本讲读完</button>}
     {(previous || next) && <nav class="lesson-links" aria-label="讲义翻页">
       {previous && <a data-lesson href={'/posts/'+previous.slug+'/'}>← 上一讲　{previous.title}</a>}
       {next && <a data-lesson href={'/posts/'+next.slug+'/'}>下一讲　{next.title} →</a>}
@@ -116,6 +119,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
 </main>
 <script>
   import { trackArticle } from '../scripts/article-progress';
+  import { trackReading } from '../scripts/reading-progress';
   // 旁注只在初次打开宽屏页面时展开，之后尊重读者手动选择。
   if (matchMedia('(min-width: 78rem)').matches) {
     for (const note of document.querySelectorAll<HTMLDetailsElement>('.annotated .sidenote')) {
@@ -142,6 +146,16 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
   const prose = document.querySelector<HTMLElement>('.reader .prose')!;
   const bookmark = document.querySelector<HTMLElement>('.reader[data-dome] .article-bookmark');
   if (bookmark) trackArticle(prose, bookmark);
+  const course = document.querySelector<HTMLElement>('.reader:not([data-dome]) [data-course-key]');
+  if (course) {
+    const catalogue = [...document.querySelectorAll<HTMLAnchorElement>('.course-index [data-lesson]')];
+    trackReading(prose, {
+      series: course.dataset.courseKey!,
+      chapter: prose.dataset.lessonId!,
+      catalogue: catalogue.map(a => a.dataset.lesson!),
+      panel: course
+    });
+  }
   const preview = document.createElement('div');
   preview.className = 'footnote-preview';
   preview.hidden = true;
@@ -203,6 +217,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     function resize(next: number) {
       step = next;
       prose.style.setProperty('--type-offset', (step / 8) + 'rem');
+      prose.dispatchEvent(new Event('reader-layout'));
       smaller.disabled = step <= -1;
       larger.disabled = step >= 3;
       reset.disabled = step === 0;
