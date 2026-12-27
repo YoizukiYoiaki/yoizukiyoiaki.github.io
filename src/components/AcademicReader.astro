@@ -113,6 +113,21 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     }
   }
 
+  // 浮动元素需要在锚点段落之前。窄屏恢复原顺序，不重置读者的开合选择。
+  const sideNotes = document.querySelectorAll<HTMLElement>('.reader[data-dome] .annotated');
+  if (sideNotes.length) {
+    const wide = matchMedia('(min-width: 78rem) and (orientation: landscape)');
+    function placeNotes() {
+      for (const group of sideNotes) {
+        const paragraph = group.querySelector(':scope > p')!;
+        if (wide.matches) group.append(paragraph);
+        else group.prepend(paragraph);
+      }
+    }
+    placeNotes();
+    wide.addEventListener('change', placeNotes);
+  }
+
   // 保留原生脚注链接和回链，悬停时额外提供短预览。
   for (const ref of document.querySelectorAll<HTMLAnchorElement>('.prose [data-footnote-ref]')) {
     const footnote = document.getElementById(decodeURIComponent(ref.hash.slice(1)));

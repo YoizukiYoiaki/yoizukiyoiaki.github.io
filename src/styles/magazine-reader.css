@@ -143,10 +143,32 @@ body:has(.reader[data-dome]) { background: #091426 }
 .reader[data-dome] .annotated > p { text-wrap: pretty }
 .reader[data-dome] summary:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px }
 @media (min-width: 78rem) and (orientation: landscape) {
-  /* 旁注占据独立的右栏，标题与正文沿用同一条左边线。 */
-  .reader[data-dome]:has(.sidenote) :is(.prose, .outline, footer) { margin-left: var(--edge) }
-  .reader[data-dome]:has(.sidenote) .note-heading::after { width: var(--spread) }
-  .reader[data-dome] .prose .annotated { grid-template-columns: 100% 15.5rem; gap: 2.5rem }
+  .reader[data-dome]:has(.annotated) {
+    --note-width: 16rem;
+    --note-space: calc(var(--note-width) + 3rem);
+    --column: 52rem;
+    --spread: min(92%, var(--column) + var(--note-space));
+    --edge: calc((100% - var(--spread)) / 2);
+  }
+  .reader[data-dome][data-width="narrow"]:has(.annotated) { --column: 37rem }
+  .reader[data-dome][data-width="wide"]:has(.annotated) { --column: 57rem }
+  .reader[data-dome]:has(.annotated) :is(.prose, .outline, footer) {
+    width: calc(var(--spread) - var(--note-space));
+    margin-left: var(--edge);
+  }
+  .reader[data-dome]:has(.annotated) .note-heading::after { width: var(--spread) }
+  .reader[data-dome] .prose .annotated { grid-template-columns: 100% var(--note-width); gap: 3rem }
+  /* 负外边距让浮动旁注完全落在正文右侧，长旁注不会撑开段距。 */
+  .reader[data-dome] .prose:has(.annotated) { display: flow-root }
+  .reader[data-dome] .prose .annotated:has(> .sidenote:first-child) { display: block }
+  .reader[data-dome] .annotated > .sidenote:first-child {
+    float: right;
+    clear: right;
+    width: var(--note-width);
+    margin-right: calc(-1 * var(--note-space));
+    margin-bottom: 1em;
+    overflow-wrap: anywhere;
+  }
   .reader[data-dome] .prose .sidenote summary { padding-top: 0 }
 }
 .reader[data-dome] .prose > .katex-display { padding-block: 1.4em }
@@ -185,7 +207,11 @@ body:has(.reader[data-dome]) { background: #091426 }
 .reader[data-dome] .mag-photo.wide :is(.open-photo, img) { width: 100% }
 @media (min-width: 78rem) and (orientation: landscape) {
   .reader[data-dome] .mag-photo.wide { width: var(--spread); margin-left: -9rem }
-  .reader[data-dome]:has(.sidenote) .mag-photo.wide { margin-left: 0 }
+  .reader[data-dome]:has(.annotated) .mag-photo.wide {
+    clear: right;
+    width: calc(100% + var(--note-space));
+    margin-left: 0;
+  }
 }
 @media (max-width: 600px) {
   .prose .open-photo::after { inset: auto .2rem .2rem auto; width: 1.35rem; line-height: 1.35rem; font-size: .85rem }

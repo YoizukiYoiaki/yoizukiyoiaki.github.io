@@ -43,6 +43,28 @@ function magazineBlock(block, file) {
   ], { className: ['mag-more'] });
 }
 
+// 正文和可选吐槽共用双人语法。只有显式标记的引用块会解析说话人。
+function conversation(block, file) {
+  const marker = takeMarker(block.children[0], /^\[!(对话|吐槽)\]\s*$/);
+  if (!marker) return;
+  const turns = [];
+  for (const paragraph of block.children.slice(1)) {
+    const role = takeMarker(paragraph, /^(宵明|我)(?:（([^）]+)）)?[：:]\s*/);
+    if (!role || !paragraph.children.length)
+      file.fail('每句对白请以「宵明：」或「我：」开头，填写台词并用空引用行分句', paragraph);
+    const listening = role[1] === '我';
+    const expression = role[2]?.trim() || turns.at(-1)?.expression || '无表情';
+    const number = expressions.indexOf(expression) + 1;
+    if (!number) file.fail('未知的宵明表情「' + expression + '」', paragraph);
+    turns.push({ name: listening ? '我' : '宵月宵明', listening, expression, number, lines: [paragraph] });
+  }
+  if (!turns.length) file.fail('对白区块缺少台词', block);
+  const box = dialogueBox(turns);
+  return marker[1] === '对话'
+    ? element('div', [box], { className: ['main-dialogue'] })
+    : element('details', [label('summary', '宵明的吐槽'), box], { className: ['annotation', 'xiaoming'] });
+}
+
 function dialogue(block, file, track) {
   const turns = [];
   let title = '宵明的吐槽';
@@ -69,18 +91,8 @@ function dialogue(block, file, track) {
     if (!marker || paragraph.children.length) turns.at(-1).lines.push(paragraph);
   }
 
-  const frames = turns.map(({name, expression, number, lines}) => {
-    if (!lines.length) file.fail(name + '的对白缺少台词', block);
-    const portrait = number ? [element('img', [], {
-      [track ? 'dataPortrait' : 'src']: '/expressions/' + String(number).padStart(2, '0') + '.webp',
-      alt: '宵明 · ' + expression, width: 384, height: 384, loading: 'lazy'
-    })] : [];
-    return element('div', [
-      ...portrait,
-      element('div', [label('strong', name), ...lines], { className: ['speech'] })
-    ], { className: ['turn'] });
-  });
-  const box = element('div', frames, { className: ['dialogue'] });
+  for (const turn of turns) if (!turn.lines.length) file.fail(turn.name + '的对白缺少台词', block);
+  const box = dialogueBox(turns, track);
   if (track) {
     const content = track[2] ? element('details', [
       label('summary', '涉及后文，点击查看'), box
@@ -95,6 +107,30 @@ function dialogue(block, file, track) {
     label('summary', title),
     box
   ], { className: ['annotation', 'xiaoming'] });
+}
+
+function dialogueBox(turns, track) {
+  const frames = turns.map(({name, expression, number, lines, listening}) => {
+    const portrait = number ? [element('img', [], {
+      [track ? 'dataPortrait' : 'src']: '/expressions/' + String(number).padStart(2, '0') + '.webp',
+      alt: '宵明 · ' + expression, width: 384, height: 384, loading: 'lazy'
+    })] : [];
+    return element('div', [
+      ...portrait,
+      element('div', [label('strong', name), ...lines], { className: ['speech'] })
+    ], { className: listening ? ['turn', 'listening'] : ['turn'] });
+  });
+  return element('div', frames, { className: ['dialogue'] });
+}
+
+// 列表内的对话仍然属于原列表项，不打断编号。
+function listConversations(list, file) {
+  for (const item of list.children) {
+    item.children = item.children.map(child => {
+      if (child.type === 'list') listConversations(child, file);
+      return child.type === 'blockquote' ? conversation(child, file) ?? child : child;
+    });
+  }
 }
 
 export default function remarkNotes() {
@@ -114,12 +150,13 @@ export default function remarkNotes() {
         }));
         continue;
       }
+      if (block.type === 'list') listConversations(block, file);
       if (block.type !== 'blockquote') {
         blocks.push(block);
         continue;
       }
       const first = block.children[0];
-      const magazine = magazineBlock(block, file);
+      const magazine = conversation(block, file) ?? magazineBlock(block, file);
       if (magazine) {
         blocks.push(magazine);
         continue;

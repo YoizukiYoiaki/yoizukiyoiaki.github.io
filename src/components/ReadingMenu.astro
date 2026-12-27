@@ -42,6 +42,7 @@ const hasOutline = magazine && outline.length > 1;
           目录
         </button>
       )}
+      {magazine && <button type="button" class="dialogue-mode" hidden>对白</button>}
       {magazine ? <button class="track-switch" type="button" aria-pressed="false" aria-label="展开全部宵明吐槽" hidden>
         <span aria-hidden="true">✦</span> 吐槽<span class="track-state">关</span>
       </button> : <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>

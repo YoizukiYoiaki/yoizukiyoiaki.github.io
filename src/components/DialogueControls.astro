@@ -9,20 +9,21 @@ import '../styles/dialogue.css';
   </div>
 </template>
 <script>
-  // 没有脚本时，展开 details 仍能顺序读完所有台词。
+  // 无脚本时正文默认完整显示。逐句位置按组保存，偏好只影响正文对白。
   const template = document.querySelector<HTMLTemplateElement>('#dialogue-controls')!;
+  const menu = document.querySelector<HTMLButtonElement>('.dialogue-mode');
+  const groups: Array<(expanded: boolean, anchor?: HTMLElement | null) => void> = [];
+  const key = 'yoizuki.dialogue.mode';
+  let full = false;
+  try { full = localStorage.getItem(key) === 'full'; } catch { /* 本页仍可切换 */ }
   for (const box of document.querySelectorAll<HTMLElement>('.dialogue')) {
     const turns = [...box.querySelectorAll<HTMLElement>(':scope > .turn')];
     if (turns.length < 2) continue;
     const controls = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     const previous = controls.querySelector<HTMLButtonElement>('.previous')!;
     const advance = controls.querySelector<HTMLButtonElement>('.advance')!;
-    const counter = controls.querySelector('.counter')!;
+    const counter = controls.querySelector<HTMLElement>('.counter')!;
     box.after(controls);
-    box.classList.add('sequence');
-    box.setAttribute('aria-live', 'polite');
-    box.setAttribute('aria-atomic', 'true');
-
     let current = 0;
     function display(index: number) {
       current = index;
@@ -35,6 +36,61 @@ import '../styles/dialogue.css';
     }
     previous.onclick = () => display(current - 1);
     advance.onclick = () => display((current + 1) % turns.length);
-    display(0);
+    function setMode(expanded: boolean) {
+      box.classList.toggle('sequence', !expanded);
+      box.setAttribute('aria-live', expanded ? 'off' : 'polite');
+      box.setAttribute('aria-atomic', String(!expanded));
+      previous.hidden = advance.hidden = counter.hidden = expanded;
+      if (expanded) turns.forEach(turn => turn.inert = false);
+      else display(current);
+    }
+    if (!box.closest('.main-dialogue')) {
+      setMode(false);
+      continue;
+    }
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'expand-lines';
+    controls.prepend(toggle);
+    function render(expanded: boolean, anchor?: HTMLElement | null) {
+      // 全文模式读到一半时，从视口中的台词继续逐句阅读。
+      if (!expanded && anchor && turns.includes(anchor)) current = turns.indexOf(anchor);
+      setMode(expanded);
+      toggle.textContent = expanded ? '逐句阅读' : '展开本段';
+      toggle.setAttribute('aria-expanded', String(expanded));
+    }
+    toggle.onclick = () => {
+      const expand = box.classList.contains('sequence');
+      const anchor = turns[current];
+      const top = anchor.getBoundingClientRect().top;
+      render(expand);
+      // 长对白展开时留在当前句，从文末切回时让当前句回到视口。
+      const next = anchor.getBoundingClientRect();
+      window.scrollBy({top: next.top - Math.max(0, top), behavior: 'instant'});
+    };
+    groups.push(render);
+    render(full);
+  }
+  if (menu && groups.length) {
+    const label = () => {
+      menu.textContent = full ? '对白·全文' : '对白·逐句';
+      menu.title = full ? '切换到视觉小说模式' : '全文展开所有正文对白';
+      menu.setAttribute('aria-label', menu.textContent + '，' + menu.title);
+    };
+    menu.hidden = false;
+    label();
+    menu.onclick = () => {
+      const column = document.querySelector('.reader .prose')!.getBoundingClientRect();
+      const anchor = document.elementFromPoint(column.left + column.width / 2, innerHeight * .36)
+        ?.closest<HTMLElement>('.turn, .main-dialogue, .prose > *');
+      const top = anchor?.getBoundingClientRect().top;
+      full = !full;
+      groups.forEach(render => render(full, anchor));
+      label();
+      if (anchor && top !== undefined) {
+        window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: 'instant'});
+      }
+      try { localStorage.setItem(key, full ? 'full' : 'sequence'); } catch { /* 仅本页 */ }
+    };
   }
 </script>

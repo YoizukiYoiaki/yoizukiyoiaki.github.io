@@ -1,5 +1,5 @@
 /* D2 朦胧星海。背景单独渐隐，让胸像可以越过上边线。 */
-:is(.prose, .story) .xiaoming[open] {
+:is(.prose, .story) :is(.xiaoming[open], .main-dialogue) {
   position: relative;
   isolation: isolate;
   margin-block: 2.25rem 1.65rem;
@@ -7,7 +7,7 @@
   border: 0;
   background: none;
 }
-:is(.prose, .story) .xiaoming[open]::before {
+:is(.prose, .story) :is(.xiaoming[open], .main-dialogue)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -106,7 +106,51 @@
 .dialogue-controls .advance { color: var(--gold) }
 .dialogue-controls button:disabled { opacity: .48; text-shadow: none; cursor: default }
 .dialogue-controls .counter { font: italic .9rem Georgia, serif; letter-spacing: .12em }
+.dialogue .listening > img { filter: brightness(.92) drop-shadow(0 0 10px #c5bcff38) }
+.dialogue .listening .speech > strong { color: #afd9fa }
+.main-dialogue .dialogue-controls {
+  left: 34%;
+  gap: clamp(.5rem, 2vw, 1.5rem);
+  font-size: clamp(.8rem, 2.8vw, .97rem);
+  white-space: nowrap;
+}
+.main-dialogue .dialogue-controls button { padding: 0; min-width: 44px }
+.main-dialogue .speech > strong { margin-right: 0; white-space: nowrap }
+.main-dialogue .speech p { text-indent: 0; padding-left: 0 }
+.expand-lines { margin-right: auto; color: #c9d9ee }
+.main-dialogue .dialogue:not(.sequence):has(.turn + .turn) {
+  gap: 0;
+  padding: .75rem 2% 0;
+}
+.main-dialogue .dialogue:not(.sequence):has(.turn + .turn) .turn {
+  grid-template-columns: clamp(3.5rem, 15%, 6rem) minmax(0, 1fr);
+  align-items: start;
+  padding-block: .6rem;
+}
+.main-dialogue .dialogue:not(.sequence) .turn + .turn { border-top: 1px solid #b7a9da30 }
+.main-dialogue .dialogue:not(.sequence):has(.turn + .turn) img { margin-top: 0 }
+.main-dialogue .dialogue:not(.sequence):has(.turn + .turn) .speech { padding: 0 }
+.main-dialogue .dialogue:not(.sequence):has(.turn + .turn) .speech p {
+  max-inline-size: none;
+  font-size: 1em;
+  text-wrap: pretty;
+  text-indent: 0;
+  padding: 0;
+}
+.main-dialogue .dialogue:not(.sequence) + .dialogue-controls {
+  position: static;
+  padding-inline: 5%;
+}
+.main-dialogue .dialogue:not(.sequence) + .dialogue-controls .expand-lines { margin-left: auto }
 @media (max-width: 600px) {
+  .main-dialogue .dialogue-controls { left: 4%; justify-content: space-between }
+  .main-dialogue .expand-lines { margin-right: 0 }
+  .main-dialogue .dialogue.sequence .turn { padding-bottom: 3.15rem }
+  .main-dialogue .dialogue.sequence .speech { padding-bottom: 0 }
+  .main-dialogue .dialogue-controls .counter { letter-spacing: 0; font-size: .8rem }
+  .main-dialogue .dialogue-controls button { letter-spacing: 0 }
+  li > .main-dialogue { margin-left: -1.5rem }
+  .main-dialogue .speech > strong { margin-left: 0; letter-spacing: .04em }
   .dialogue .turn { padding-inline: 0 2%; grid-template-columns: 33% minmax(0, 1fr) }
   .dialogue .turn > img { margin-top: -6px }
   .dialogue .speech { padding-top: .6rem }
