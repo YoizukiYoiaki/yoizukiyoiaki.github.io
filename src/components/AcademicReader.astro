@@ -81,7 +81,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
         {data.tags.map(tag => <span>#{tag}</span>)}
         {sample && <span>临时替代稿，非站长撰写</span>}
       </div>
-      {magazine && <div class="article-bookmark" data-article={data.uid} hidden>
+      {(magazine || !data.course) && <div class="article-bookmark" data-article={data.uid} hidden>
         <button type="button" class="resume-article">
           <span aria-hidden="true">✦</span>
           <span class="resume-label"></span>
@@ -142,10 +142,8 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     wide.addEventListener('change', placeNotes);
   }
 
-  // 脚注与文献保留原生往返锚点。预览只取正文，不复制链接、编号和回链。
   const prose = document.querySelector<HTMLElement>('.reader .prose')!;
-  const bookmark = document.querySelector<HTMLElement>('.reader[data-dome] .article-bookmark');
-  if (bookmark) trackArticle(prose, bookmark);
+  const bookmark = document.querySelector<HTMLElement>('.reader .article-bookmark');
   const course = document.querySelector<HTMLElement>('.reader:not([data-dome]) [data-course-key]');
   if (course) {
     const catalogue = [...document.querySelectorAll<HTMLAnchorElement>('.course-index [data-lesson]')];
@@ -155,7 +153,10 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
       catalogue: catalogue.map(a => a.dataset.lesson!),
       panel: course
     });
+  } else if (bookmark) {
+    trackArticle(prose, bookmark, bookmark.closest('[data-dome]') ? 'magazine' : 'academic');
   }
+  // 脚注与文献保留原生往返锚点。预览只取正文，不复制链接、编号和回链。
   const preview = document.createElement('div');
   preview.className = 'footnote-preview';
   preview.hidden = true;

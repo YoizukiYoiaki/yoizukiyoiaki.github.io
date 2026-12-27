@@ -8,8 +8,10 @@ interface Bookmark {
   turn?: number;
 }
 
-export function trackArticle(prose: HTMLElement, panel: HTMLElement) {
-  const key = 'yoizuki:article:v1:' + panel.dataset.article;
+export function trackArticle(prose: HTMLElement, panel: HTMLElement, mode: 'magazine' | 'academic') {
+  // 杂志沿用已有的存储键，跨区收录的同一篇笔记分版式保存。
+  const prefix = mode === 'academic' ? 'yoizuki:academic:v1:' : 'yoizuki:article:v1:';
+  const key = prefix + panel.dataset.article;
   const article = prose.closest('article')!;
   const blocks = [...prose.children].filter((b): b is HTMLElement => b instanceof HTMLElement);
   const sections = new Map<string, number>([['', 0]]);
