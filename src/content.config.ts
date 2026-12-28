@@ -9,6 +9,7 @@ const posts = defineCollection({
   schema: z.object({
     uid: z.string().regex(/^post-[0-9]+$/),
     description,
+    showDescription: z.boolean().optional(),
     slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     title: z.string().min(1),
     titleBreak: z.number().int().positive().optional(),
@@ -41,7 +42,7 @@ const posts = defineCollection({
 });
 const afterwords = defineCollection({
   loader: glob({ pattern: '**/afterword.md', base: './src/content/posts' }),
-  schema: z.object({ description, sample: z.boolean().default(false) })
+  schema: z.object({ description, sample: z.boolean().default(false), colophon: z.string().optional() })
 });
 
 const seriesUid = z.string().regex(/^series-[0-9]+$/);

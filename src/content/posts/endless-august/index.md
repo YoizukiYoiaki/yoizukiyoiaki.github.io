@@ -2,6 +2,8 @@
 uid: post-000004
 slug: endless-august
 title: 世界线漂流者不会梦见无尽的八月
+description: 在八月写下的一篇莫名其妙的意识流随笔，关于一本轻小说的读后感，各种乱七八糟的ACGN私货，以及已经告别的和即将迎来的万千可能性
+showDescription: true
 titleBreak: 6
 author: 宵月宵明
 date: 2026-08-16

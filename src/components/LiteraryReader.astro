@@ -6,7 +6,7 @@ import ReadingMenu from './ReadingMenu.astro';
 import type { ReaderChapter } from '../data/series';
 
 interface Props {
-  data: Pick<CollectionEntry<'posts'>['data'], 'slug' | 'title' | 'titleBreak' | 'author' | 'genre' | 'status' | 'form' | 'colophon'>;
+  data: Pick<CollectionEntry<'posts'>['data'], 'slug' | 'title' | 'titleBreak' | 'author' | 'genre' | 'status' | 'form' | 'colophon' | 'description' | 'showDescription'>;
   chapter?: ReaderChapter;
   hasAfterword?: boolean;
   afterword?: CollectionEntry<'afterwords'>['data'];
@@ -44,6 +44,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
           <div class="edition">{[data.form || data.genre, data.status].filter(Boolean).join('　·　')}</div>
           <h1><WorkTitle title={data.title} titleBreak={data.titleBreak} /></h1>
           {data.author && <div class="byline">{data.author}　著</div>}
+          {data.showDescription && data.description && <p class="intro">{data.description}</p>}
         </>
       )}
       <div class="rule" aria-hidden="true">✦</div>
@@ -52,7 +53,10 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
       data-catalogue={chapter?.catalogue.map(item => item.slug).join(' ')}><slot /></div>
     <DialogueControls />
     {afterword ? (
-      !afterword.sample && <p class="colophon">{data.author}</p>
+      !afterword.sample && <p class="colophon">
+        {data.author}
+        {afterword.colophon && <span>{afterword.colophon}</span>}
+      </p>
     ) : data.colophon && <p class="colophon">{data.colophon}</p>}
   </article>
   {hasAfterword && (
@@ -191,6 +195,15 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
   .edition { margin-top: .7rem; color: var(--accent); font-size: .87rem; letter-spacing: .18em }
   h1 { margin: .85rem 0; font-size: clamp(1.65rem, 4vw, 2.4rem); letter-spacing: .065em; line-height: 1.5 }
   .byline { letter-spacing: .2em }
+  .intro {
+    white-space: pre-line;
+    max-width: 31em;
+    margin: 1.35rem auto 0;
+    font-size: clamp(.96rem, 1.4vw, 1.05rem);
+    line-height: 1.85;
+    color: var(--secondary);
+    text-wrap: balance;
+  }
   .next { text-align: center }
   .next .rule { margin-bottom: .9rem }
   #afterword { color: var(--accent); gap: .8em; font-size: 1.08rem; letter-spacing: .16em; padding: 0 1rem }
@@ -235,6 +248,7 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
     margin: 0;
   }
   .colophon { text-align: right; margin: 2em 0 }
+  .colophon span { display: block; margin-top: .5em }
   footer {
     display: flex;
     justify-content: space-between;
