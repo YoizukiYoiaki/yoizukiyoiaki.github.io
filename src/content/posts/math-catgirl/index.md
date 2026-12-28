@@ -2,7 +2,13 @@
 uid: post-000002
 slug: math-catgirl
 title: 数学系猫娘不会梦见法兰西神枪手
-description: 一觉醒来，数学系学生发现自己变成了猫娘。宵月宵明的校园幻想短篇《数学系猫娘不会梦见法兰西神枪手》。
+description: |-
+  一天早晨，一位数学系学生从烦躁不安的睡梦中醒来，发现自己在床上变成了一只可爱的猫娘。
+  不过今天有 MAT158 的 Quiz，还是早点到为好。
+
+  一篇轻松而莫名其妙的随笔，
+  关于数学、猫娘、松鼠，以及多伦多的冬天。
+showDescription: true
 titleBreak: 7
 author: 宵月宵明
 date: 2026-11-24
