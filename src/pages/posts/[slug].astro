@@ -17,7 +17,7 @@ export async function getStaticPaths() {
     if (ids.has(uid) || paths.has(slug)) throw new Error('文章编号或网址重复 '+uid+' / '+slug);
     ids.add(uid);
     paths.add(slug);
-    const lessons = post.data.course && courses.get(post.data.course.title)?.lessons;
+    const lessons = post.data.course && courses.get(post.data.course.uid)?.lessons;
     return {params:{slug}, props:{post, lessons, hasAfterword: withAfterword.has(post.id)}};
   });
 }
@@ -43,12 +43,18 @@ const description = (title.endsWith('（示例）') ? '临时替代稿，非站�
 </Page>
 <script>
   import { domeScenes, studyScenes } from '../../data/scenes';
+  import { takeShelf } from '../../scripts/study-return';
 
   // 每个正文历史项单独记录来路，清理地址栏后仍能从正文返回原场景。
   const url = new URL(location.href);
+  const post = document.querySelector<HTMLElement>('.reader:not([data-dome])')?.dataset.post;
+  const shelf = new URLSearchParams(post ? takeShelf(url) : '');
+  if (post && shelf.has('last')) shelf.set('last', post);
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-lesson]')) {
     const study = url.searchParams.get('study') ?? history.state?.study;
-    link.search = new URLSearchParams({ study: Object.hasOwn(studyScenes, study) ? study : 'writing' }).toString();
+    const params = new URLSearchParams({ study: Object.hasOwn(studyScenes, study) ? study : 'writing' });
+    if (shelf.size) params.set('shelf', shelf.toString());
+    link.search = params.toString();
   }
   for (const [param, section, scenes] of [
     ['study', 'academic', studyScenes],
@@ -57,11 +63,14 @@ const description = (title.endsWith('（示例）') ? '临时替代稿，非站�
     const key = url.searchParams.get(param) ?? history.state?.[param];
     if (!key || !Object.hasOwn(scenes, key)) continue;
     url.searchParams.delete(param);
-    const rememberScene = () => history.replaceState({ ...history.state, [param]: key }, '', location.href);
+    const rememberScene = () => history.replaceState({ ...history.state, [param]: key, shelf: shelf.toString() }, '', location.href);
     history.replaceState({ ...history.state, [param]: key }, '', url);
     // 原生脚注和目录锚点会创建新历史项，刷新后也应保持阅读版式。
     window.addEventListener('hashchange', rememberScene);
-    const target = '/' + section + '/?' + new URLSearchParams({ [param]: key });
+    const params = new URLSearchParams({ [param]: key });
+    if (shelf.size) params.set('shelf', shelf.toString());
+    const filter = shelf.get('filter') ?? '';
+    const target = '/' + section + '/?' + params + (filter.startsWith('#subject=') ? filter : '');
     for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href="/${section}/"]`)) {
       link.href = target;
     }
@@ -69,6 +78,9 @@ const description = (title.endsWith('（示例）') ? '临时替代稿，非站�
     if (back && (param === 'dome') === !!back.closest('[data-dome]')) {
       back.href = target;
       back.textContent = param === 'dome' ? '←　返回天文台' : '←　返回书房';
+      const menuBack = document.querySelector<HTMLAnchorElement>('.reader .reader-top a')!;
+      menuBack.href = target;
+      menuBack.textContent = back.textContent;
     }
     break;
   }

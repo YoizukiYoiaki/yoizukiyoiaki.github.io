@@ -26,31 +26,28 @@ const next = lessons[index + 1];
 const magazine = data.sections.includes('miscellany');
 const standalone = magazine && !data.sections.includes('academic');
 const defaultMagazine = standalone || (magazine && data.magazine?.defaultReader);
-const studyKeys = Object.keys(studyScenes);
 const sample = magazine && data.title.endsWith('（示例）');
 const date = data.date.toISOString().slice(0, 10);
 const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 ---
-<main class="reader" id="top" data-dome={defaultMagazine ? 'empty' : undefined}>
-  {magazine && <script define:vars={{ domeScenes, studyKeys, standalone }}>
-    // 在标题绘制前选择版式，只加载来访时的那张天文台图。
+<main class="reader" id="top" data-post={data.uid} data-dome={defaultMagazine ? 'empty' : undefined}>
+  <script define:vars={{ domeScenes, studyScenes, magazine, standalone }}>
+    // 两区共用正文，背景和菜单跟随实际入口。
     const reader = document.getElementById('top');
     const params = new URLSearchParams(location.search);
     const key = params.get('dome') ?? history.state?.dome;
     const study = params.get('study') ?? history.state?.study;
-    if (!standalone && studyKeys.includes(study)) delete reader.dataset.dome;
-    else if (Object.hasOwn(domeScenes, key)) reader.dataset.dome = key;
-    const scene = domeScenes[reader.dataset.dome];
-    if (scene) reader.style.setProperty('--dome-image', 'url("' + scene.src + '")');
-  </script>}
-  {magazine && <ReadingMenu magazine back="/miscellany/" label="返回天文台" work={data.title} outline={outline} />}
+    if (!standalone && Object.hasOwn(studyScenes, study)) delete reader.dataset.dome;
+    else if (magazine && Object.hasOwn(domeScenes, key)) reader.dataset.dome = key;
+    const scene = domeScenes[reader.dataset.dome] ??
+      (Object.hasOwn(studyScenes, study) ? studyScenes[study] : studyScenes.writing);
+    reader.style.setProperty('--scene-image', 'url("' + scene.src + '")');
+  </script>
+  <ReadingMenu article back={defaultMagazine ? '/miscellany/' : '/academic/'}
+    label={defaultMagazine ? '返回天文台' : '返回书房'} work={data.title} outline={outline}
+    lesson={data.course && { previous: previous?.slug, next: next?.slug }} />
   <div class="reader-tools note-tools">
     <a class="return" href={defaultMagazine ? '/miscellany/' : '/academic/'}>←　{defaultMagazine ? '返回天文台' : '返回书房'}</a>
-    <div class="type-tools" role="group" aria-label="正文字号" hidden>
-      <button type="button" aria-label="减小字号">A−</button>
-      <button type="button" aria-label="恢复默认字号">默认</button>
-      <button type="button" aria-label="增大字号">A＋</button>
-    </div>
   </div>
   <article aria-labelledby="note-title">
     <div class="note-heading">
@@ -92,7 +89,7 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     </div>
     {data.course && <details class="course-index">
       <summary>{data.course.title} · 全套目录</summary>
-      <CourseBookmark title={data.course.title} />
+      <CourseBookmark uid={data.course.uid} title={data.course.title} />
       <LessonList lessons={lessons} current={data.slug} />
     </details>}
     {outline.length > 1 &&
@@ -120,8 +117,10 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
 <script>
   import { trackArticle } from '../scripts/article-progress';
   import { trackReading } from '../scripts/reading-progress';
-  // 旁注只在初次打开宽屏页面时展开，之后尊重读者手动选择。
-  if (matchMedia('(min-width: 78rem)').matches) {
+  const prose = document.querySelector<HTMLElement>('.reader .prose')!;
+  const reader = prose.closest<HTMLElement>('.reader')!;
+  if (reader.hasAttribute('data-dome') && matchMedia('(min-width: 78rem)').matches) {
+    // 杂志保留原有的宽屏旁注布局。
     for (const note of document.querySelectorAll<HTMLDetailsElement>('.annotated .sidenote')) {
       note.open = true;
     }
@@ -142,7 +141,6 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
     wide.addEventListener('change', placeNotes);
   }
 
-  const prose = document.querySelector<HTMLElement>('.reader .prose')!;
   const bookmark = document.querySelector<HTMLElement>('.reader .article-bookmark');
   const course = document.querySelector<HTMLElement>('.reader:not([data-dome]) [data-course-key]');
   if (course) {
@@ -211,22 +209,4 @@ const outline = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug 
   });
   window.addEventListener('resize', hide);
 
-  const tools = document.querySelector<HTMLElement>('.type-tools');
-  if (tools && !tools.closest('[data-dome]')) {
-    const [smaller, reset, larger] = tools.querySelectorAll('button');
-    let step = 0;
-    function resize(next: number) {
-      step = next;
-      prose.style.setProperty('--type-offset', (step / 8) + 'rem');
-      prose.dispatchEvent(new Event('reader-layout'));
-      smaller.disabled = step <= -1;
-      larger.disabled = step >= 3;
-      reset.disabled = step === 0;
-    }
-    smaller.onclick = () => resize(step - 1);
-    larger.onclick = () => resize(step + 1);
-    reset.onclick = () => resize(0);
-    resize(0);
-    tools.hidden = false;
-  }
 </script>

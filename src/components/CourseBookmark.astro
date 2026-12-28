@@ -1,8 +1,8 @@
 ---
-interface Props { title: string }
-const { title } = Astro.props;
+interface Props { uid: string; title: string }
+const { uid, title } = Astro.props;
 ---
-<div class="course-bookmark" data-course-key={'course:' + title} hidden>
+<div class="course-bookmark" data-course-key={uid} data-course-title={title} hidden>
   <a></a>
   <button type="button">清除进度</button>
 </div>
@@ -12,6 +12,15 @@ const { title } = Astro.props;
   for (const panel of document.querySelectorAll<HTMLElement>('[data-course-key]')) {
     const key = progressKey(panel.dataset.courseKey!);
     const links = [...panel.parentElement!.querySelectorAll<HTMLAnchorElement>('.lessons [data-lesson]')];
+    // 只迁移确实属于这一套讲义的旧书签，避免同名系列串读。
+    const legacy = progressKey('course:' + panel.dataset.courseTitle);
+    const old = readProgress(legacy);
+    if (old && links.some(a => a.dataset.lesson === old.chapter)) {
+      try {
+        if (!readProgress(key)) localStorage.setItem(key, JSON.stringify(old));
+        localStorage.removeItem(legacy);
+      } catch { /* 本地存储不可用 */ }
+    }
     const resume = panel.querySelector('a')!;
     const clear = panel.querySelector('button')!;
     function refresh() {

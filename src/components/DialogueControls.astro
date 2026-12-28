@@ -80,7 +80,8 @@ import '../styles/dialogue.css';
   }
   if (menu && groups.length) {
     const label = () => {
-      menu.textContent = full ? '对白·全文' : '对白·逐句';
+      menu.querySelector('span')!.textContent = full ? '·全文' : '·逐句';
+      menu.setAttribute('aria-pressed', String(full));
       menu.title = full ? '切换到视觉小说模式' : '全文展开所有正文对白';
       menu.setAttribute('aria-label', menu.textContent + '，' + menu.title);
     };

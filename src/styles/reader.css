@@ -1,17 +1,75 @@
-body:has(.reader) {
-  background: radial-gradient(ellipse 65rem 37rem at 30% 0%, #172c4a, transparent),
-              #0a1325;
-  color: #e6edf9;
-}
+body:has(.reader) { background: #091426 }
 .reader {
-  --gold: #ffdf9f;
-  --quiet: #b5c8e3;
-  --rule: #acc9f33b;
-  width: min(45rem, 89%);
-  margin: 0 auto;
-  padding: clamp(1rem, 4vh, 3rem) 0 4rem;
+  --page: #091426;
+  --column: 45rem;
+  --spread: calc(var(--column) + 18rem);
+  --measure: 89%;
+  --edge: max(6vw, (100% - var(--spread)) / 2);
+  --quiet: #cddbef;
+  --gold: #ffdfaa;
+  --paper: var(--page);
+  --glow: #203952;
+  --ink: #e6edf9;
+  --secondary: var(--quiet);
+  --accent: var(--gold);
+  --hairline: color-mix(in srgb, var(--accent) 28%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  --veil: color-mix(in srgb, var(--paper) 96%, transparent);
+  --rule: var(--hairline);
+  color: var(--ink);
+  color-scheme: dark;
+  background: var(--page);
+  min-height: 100dvh;
+  position: relative;
+  padding: 0 0 4rem;
 }
-.reader-tools, .reader footer, .reader .byline, .reader .imprint, .type-tools:not([hidden]) {
+.reader[data-theme="dusk"] {
+  --page: #1b111b; --glow: #402633; --ink: #f2e6d9; --quiet: #e1c8b9; --gold: #ffda9c;
+}
+.reader[data-theme="ink"] {
+  --page: #101011; --glow: #252529; --ink: #dedede; --quiet: #bfbfc5; --gold: #ededf0;
+}
+.reader[data-theme="pine"] {
+  --page: #101b18; --glow: #213b31; --ink: #dfe8dc; --quiet: #b8d2c2; --gold: #b4e7c1;
+}
+.reader[data-width="narrow"] { --column: 37rem; --measure: 80% }
+.reader[data-width="wide"] { --column: 50rem; --measure: 93% }
+body:has(.reader .article-menu.ready) > header,
+.reader:has(.article-menu.ready) :is(.note-tools, .outline) { display: none }
+.reader:not([data-dome]) { padding-top: 1.5rem; overflow-x: clip }
+.reader:not([data-dome]):has(.article-menu.ready) { padding-top: 4.5rem }
+.reader:not([data-dome]) > :is(article, footer, .note-tools) {
+  width: min(var(--column), var(--measure));
+  margin-inline: auto;
+}
+/* 渐变跟随标题区实际高度，分隔线以下始终是主题底色。 */
+.reader:not([data-dome])[data-background="fade"] .note-heading {
+  position: relative;
+  isolation: isolate;
+}
+.reader:not([data-dome])[data-background="fade"] .note-heading::before {
+  content: "";
+  position: absolute;
+  inset: -4.5rem calc((100% - 100vw) / 2) 0;
+  background: var(--scene-image) center 40% / cover no-repeat;
+  opacity: .34;
+  mask-image: linear-gradient(#000b, black 24%, transparent 96%);
+  filter: blur(var(--room-blur));
+  pointer-events: none;
+  z-index: -1;
+}
+.reader:not([data-dome]) .note-heading { text-shadow: 0 1px 7px var(--paper) }
+.reader:not([data-dome]) .annotated .sidenote { overflow-wrap: anywhere }
+.reader:not([data-dome]) .immersive .course-index { margin: 1rem 0 0; border-top: 1px solid var(--rule) }
+.reader:not([data-dome]) .immersive .course-index summary { min-height: 44px }
+@media (min-width: 1280px) {
+  /* 为右侧设置面板留出预览空间，保持正文宽度和分行不变。 */
+  .reader:not([data-dome]):has(#reader-settings[open]) > article {
+    transform: translateX(clamp(50% - 47vw, 48vw - 23rem - 50% - var(--aside, 0rem), 0px));
+  }
+  .reader:not([data-dome]) > article:has(.annotated) { --aside: 18.25rem }
+}
+.reader-tools, .reader footer, .reader .byline, .reader .imprint {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -25,8 +83,6 @@ body:has(.reader) {
 .reader-tools { justify-content: space-between }
 .reader .return, .reader footer a { display: inline-flex; align-items: center; min-height: 44px }
 .reader a:is(:hover, :focus-visible) { color: var(--gold) }
-.type-tools button { min-width: 44px; min-height: 44px; padding: .3rem }
-.type-tools button:disabled { color: #96a8c2; cursor: default; text-shadow: none }
 .reader .note-heading {
   padding: clamp(1.6rem, 4vh, 3.2rem) 0 1.65rem;
   border-bottom: 1px solid var(--rule);
@@ -44,7 +100,7 @@ body:has(.reader) {
   margin: .45em 0 .38em;
   letter-spacing: .035em;
   text-wrap: balance;
-  color: #f6f9ff;
+  color: var(--ink);
 }
 .reader .byline { gap: .45rem 1rem }
 .reader time { font-variant-numeric: tabular-nums }
@@ -61,8 +117,9 @@ body:has(.reader) {
 .reader .outline .sub { margin-left: 1.3rem }
 .reader .outline a { text-decoration: none }
 .reader .prose {
-  font-size: calc(clamp(1.0625rem, 1rem + .25vw, 1.25rem) + var(--type-offset, 0rem));
-  line-height: 1.95;
+  font-size: var(--reader-size, clamp(1.0625rem, 1rem + .25vw, 1.25rem));
+  font-family: var(--reader-font, inherit);
+  line-height: var(--reader-leading, 1.95);
   letter-spacing: .025em;
   line-break: strict;
 }
@@ -72,7 +129,7 @@ body:has(.reader) {
   line-height: 1.55;
   margin: 2em 0 .8em;
   scroll-margin-top: 2rem;
-  color: #fff3dc;
+  color: var(--gold);
 }
 .prose h2 { font-size: 1.4em }
 .prose h3 { font-size: 1.16em }
@@ -89,7 +146,7 @@ body:has(.reader) {
 .prose :is(pre, table) { display: block; max-width: 100%; overflow-x: auto }
 .prose pre { background: #101e36; padding: 1em; font-size: .88em }
 .prose :is(th,td) { border-bottom: 1px solid var(--rule); padding: .45em .9em }
-.prose .katex { font-size: 1.09em; letter-spacing: normal; color: #f7f3e9 }
+.prose .katex { font-size: 1.09em; letter-spacing: normal; color: var(--ink) }
 .prose .math-phrase { display: inline-flex; max-width: 100%; align-items: center; vertical-align: middle }
 .prose .math-phrase > .katex { min-width: 0 }
 .prose :not(.katex-display) > .katex {
@@ -106,7 +163,7 @@ body:has(.reader) {
 .prose .katex-display {
   margin: 1.5em 0;
   padding: .9em .25em;
-  background: linear-gradient(90deg, transparent, #233b604f 25% 75%, transparent);
+  background: linear-gradient(90deg, transparent, var(--tint) 25% 75%, transparent);
 }
 .prose .katex-display > .katex { min-width: max-content }
 .reader footer {
@@ -122,7 +179,7 @@ body:has(.reader) {
   .reader .note-heading { padding: 1.25rem 0; margin-bottom: 1.4rem }
   .reader .byline, .reader time, .reader .return, .reader footer { font-size: .82rem }
   .reader .byline, .reader footer { column-gap: .75rem }
-  .reader .prose { line-height: 1.9; letter-spacing: normal }
+  .reader .prose { line-height: var(--reader-leading, 1.9); letter-spacing: normal }
   .prose .katex { font-size: 1.04em }
 }
 
@@ -163,7 +220,7 @@ body:has(.reader) {
 @media (min-width: 78rem) {
   .prose .annotated {
     display: grid;
-    grid-template-columns: 100% clamp(12rem, calc(50vw - 27rem), 16rem);
+    grid-template-columns: 100% clamp(9rem, calc(50vw - var(--column) / 2 - 4rem), 16rem);
     gap: 2.25rem;
     align-items: start;
     margin-block: 1.15em;

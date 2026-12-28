@@ -8,42 +8,46 @@ interface Props {
   label: string;
   work: string;
   chapter?: ReaderChapter;
-  magazine?: boolean;
+  article?: boolean;
+  lesson?: { previous?: string; next?: string };
   outline?: MarkdownHeading[];
 }
-const { back, label, work, chapter, magazine = false, outline = [] } = Astro.props;
-const hasOutline = magazine && outline.length > 1;
+const { back, label, work, chapter, lesson, article = false, outline = [] } = Astro.props;
+const hasOutline = article && (outline.length > 1 || !!lesson);
+const previousLink = chapter?.previous ?? (lesson?.previous && '/posts/' + lesson.previous + '/');
+const nextLink = chapter?.next ?? (lesson?.next && '/posts/' + lesson.next + '/');
+const unit = lesson ? '讲' : '章';
 ---
-<div class:list={['immersive', { 'reader-tools': !magazine, 'mag-menu': magazine }]}>
-  {!magazine && <div class="room" aria-hidden="true"></div>}
+<div class:list={['immersive', { 'reader-tools': !article, 'article-menu': article }]}>
+  {!article && <div class="room" aria-hidden="true"></div>}
   <button id="open-reader" hidden aria-expanded="false" aria-controls="reader-menu" aria-keyshortcuts="M" title="轻触正文或按 M 唤出菜单">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h13M2 18h20M20 9v6m-3-3h6" /></svg>
     阅读菜单
   </button>
   <div id="reader-menu" role="group" aria-label="阅读菜单">
-    <div class="reader-top"><a href={back} data-track-link={back.startsWith('/posts/') || undefined}>←　{label}</a>{magazine ? <span>{work}</span> : chapter && <span>{chapter.title}</span>}</div>
+    <div class="reader-top"><a href={back} data-track-link={back.startsWith('/posts/') || undefined}>←　{label}</a>{article ? <span>{work}</span> : chapter && <span>{chapter.title}</span>}</div>
     <div class="reader-bottom">
       <div class="reading-position">
-        {chapter && (chapter.previous
-          ? <a data-track-link href={chapter.previous} rel="prev" aria-keyshortcuts="ArrowLeft">‹ 上一章</a>
-          : <span aria-disabled="true">‹ 上一章</span>)}
+        {(chapter || lesson) && (previousLink
+          ? <a data-track-link={chapter && true} data-lesson={lesson && true} href={previousLink} rel="prev" aria-keyshortcuts="ArrowLeft">‹ 上一{unit}</a>
+          : <span aria-disabled="true">‹ 上一{unit}</span>)}
         <div class="seek">
-          <input type="range" min="0" max="100" value="0" aria-label={chapter ? '本章阅读进度' : '本文阅读进度'} />
+          <input type="range" min="0" max="100" value="0" aria-label={chapter || lesson ? '本'+unit+'阅读进度' : '本文阅读进度'} />
           <span class="rail" aria-hidden="true"></span>
         </div>
         <output aria-hidden="true">0%</output>
-        {chapter && (chapter.next
-          ? <a data-track-link href={chapter.next} rel="next" aria-keyshortcuts="ArrowRight">下一章 ›</a>
-          : <span aria-disabled="true">下一章 ›</span>)}
+        {(chapter || lesson) && (nextLink
+          ? <a data-track-link={chapter && true} data-lesson={lesson && true} href={nextLink} rel="next" aria-keyshortcuts="ArrowRight">下一{unit} ›</a>
+          : <span aria-disabled="true">下一{unit} ›</span>)}
       </div>
       {(chapter || hasOutline) && (
-        <button id="open-directory" aria-haspopup="dialog" aria-controls={magazine ? 'article-directory' : 'chapter-directory'} aria-keyshortcuts="C" title={magazine ? '文章目录（C）' : '章节目录（C）'}>
+        <button id="open-directory" aria-haspopup="dialog" aria-controls={article ? 'article-directory' : 'chapter-directory'} aria-keyshortcuts="C" title={article ? '文章目录（C）' : '章节目录（C）'}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h3m3 0h14M2 12h3m3 0h14M2 19h3m3 0h14" /></svg>
           目录
         </button>
       )}
-      {magazine && <button type="button" class="dialogue-mode" hidden>对白</button>}
-      {magazine ? <button class="track-switch" type="button" aria-pressed="false" aria-label="展开全部宵明吐槽" hidden>
+      {article && <button type="button" class="dialogue-mode" hidden>对白<span></span></button>}
+      {article ? <button class="track-switch" type="button" aria-pressed="false" aria-label="展开全部宵明吐槽" hidden>
         <span aria-hidden="true">✦</span> 吐槽<span class="track-state">关</span>
       </button> : <button class="track-switch" type="button" aria-pressed="false" aria-controls="story" hidden>
         <span aria-hidden="true">✦</span> 副音轨<small hidden>临时替代</small>
@@ -60,7 +64,7 @@ const hasOutline = magazine && outline.length > 1;
       </button>
     </div>
   </div>
-  <ReadingSettings magazine={magazine} />
+  <ReadingSettings article={article} />
   {hasOutline && <dialog id="article-directory" aria-label="文章目录">
     <form method="dialog"><span>文章目录</span><button aria-label="关闭文章目录">×</button></form>
     {outline.map(h => <a href={'#'+h.slug} class:list={{sub: h.depth === 3}}>{h.text}</a>)}
@@ -70,23 +74,45 @@ const hasOutline = magazine && outline.length > 1;
 <script>
   import { progressKey, readProgress, readingRange, trackReading } from '../scripts/reading-progress';
   import { setupReadingSettings } from '../scripts/reading-settings';
-  const active = document.querySelector<HTMLElement>('.fiction > .immersive, .reader[data-dome] > .immersive');
+  const active = document.querySelector<HTMLElement>('.fiction > .immersive, .reader > .immersive');
   if (active) setupMenu(active);
 
   function setupMenu(tools: HTMLElement) {
-    const magazine = tools.classList.contains('mag-menu');
+    const article = tools.classList.contains('article-menu');
     const menu = document.getElementById('reader-menu')!;
     const opener = document.getElementById('open-reader')!;
     const full = document.getElementById('fullscreen')!;
-    const story = document.querySelector<HTMLElement>(magazine ? '.reader .prose' : '#story')!;
+    const story = document.querySelector<HTMLElement>(article ? '.reader .prose' : '#story')!;
     const settings = document.querySelector<HTMLDialogElement>('#reader-settings')!;
     const directory = document.querySelector<HTMLDialogElement>('#chapter-directory');
+    const course = document.querySelector<HTMLDetailsElement>('.reader:not([data-dome]) .course-index');
+    if (story.dataset.lessonId && !course) {
+      // 同时收录在杂学区的讲义，按杂志入口阅读时不跨区翻讲。
+      menu.querySelectorAll('.reading-position > a, .reading-position > [aria-disabled]').forEach(el => el.remove());
+      menu.querySelector('input')!.setAttribute('aria-label', '本文阅读进度');
+    }
     const outline = document.querySelector<HTMLDialogElement>('#article-directory');
     if (outline) {
-      document.getElementById('open-directory')!.onclick = () => outline.showModal();
+      const button = document.getElementById('open-directory')!;
+      if (course) {
+        // 移用原有目录，保留讲义书签、清除进度和无脚本入口。
+        outline.append(course);
+        course.open = true;
+        outline.querySelector('form span')!.textContent = '讲义目录';
+        outline.setAttribute('aria-label', '讲义目录');
+        button.title = '讲义目录（C）';
+      } else if (!outline.querySelector('a')) button.hidden = true;
+      button.onclick = () => {
+        outline.showModal();
+        outline.scrollTop = 0;
+        if (!outline.querySelector('a[href^="#"]')) {
+          course?.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
+        }
+      };
       outline.onclick = event => {
         if (event.target === outline) outline.close();
         if (event.target instanceof Element && event.target.closest('a')) {
+          if (event.target.closest('a[aria-current="page"]')) event.preventDefault();
           outline.close();
           show(false);
         }
@@ -97,8 +123,8 @@ const hasOutline = magazine && outline.length > 1;
     if (story.dataset.chapter) trackReading(story);
     const range = menu.querySelector<HTMLInputElement>('input[type="range"]')!;
     const output = menu.querySelector('output')!;
-    // 杂志的刊头也是正文的一部分，拖到 0% 时一起展示。
-    const progressContent = magazine ? story.closest('article')! : story;
+    // 讲义与小说按正文计算，独立文章连同标题一起计算。
+    const progressContent = article && !course ? story.closest('article')! : story;
     let seekY: number | undefined;
     function updatePosition() {
       const {percent, end} = readingRange(progressContent);
@@ -110,7 +136,7 @@ const hasOutline = magazine && outline.length > 1;
     }
     range.oninput = () => {
       const {start, end} = readingRange(progressContent);
-      scrollTo(0, start + (end - start) * range.valueAsNumber / 100);
+      scrollTo(0, article && !range.valueAsNumber ? 0 : start + (end - start) * range.valueAsNumber / 100);
       seekY = scrollY;
       updatePosition();
     };
@@ -130,7 +156,7 @@ const hasOutline = magazine && outline.length > 1;
     show(false);
     opener.hidden = false;
     tools.classList.add('ready');
-    if (magazine) {
+    if (article) {
       const toggle = tools.querySelector<HTMLButtonElement>('.track-switch')!;
       const notes = [...story.querySelectorAll<HTMLDetailsElement>('details.xiaoming:not(.commentary)')];
       toggle.hidden = !notes.length;
@@ -187,7 +213,7 @@ const hasOutline = magazine && outline.length > 1;
       full.querySelector('span')!.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
     });
 
-    const interactive = 'a, button, input, textarea, select, label, details, dialog, [contenteditable], [role="button"]';
+    const interactive = 'a, button, input, textarea, select, label, details, dialog, [contenteditable], [role="button"], .katex, .katex-display, pre, table, .footnote-preview';
     let selecting = false;
     document.addEventListener('pointerdown', () => {
       selecting = !window.getSelection()?.isCollapsed;
@@ -212,7 +238,7 @@ const hasOutline = magazine && outline.length > 1;
       }
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
       if (event.target !== range && event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
-      if (directory && event.target !== range && !menu.inert && window.getSelection()?.isCollapsed) {
+      if ((directory || course) && event.target !== range && !menu.inert && window.getSelection()?.isCollapsed) {
         const rel = event.key === 'ArrowLeft' ? 'prev' : event.key === 'ArrowRight' ? 'next' : null;
         if (rel) {
           event.preventDefault();
@@ -221,7 +247,7 @@ const hasOutline = magazine && outline.length > 1;
       }
       if (event.key === 'Escape' && !menu.inert) show(false, true);
       if (event.key.toLowerCase() === 'm') show(menu.inert, true);
-      if (event.key.toLowerCase() === 'c' && (directory || outline)) {
+      if (event.key.toLowerCase() === 'c' && (directory || outline) && !document.getElementById('open-directory')!.hidden) {
         if (menu.inert) show(true);
         document.getElementById('open-directory')!.click();
       }
@@ -239,18 +265,18 @@ const hasOutline = magazine && outline.length > 1;
 </script>
 <style>
   .immersive { height: 44px; color: var(--secondary); font-size: .95rem; letter-spacing: .1em }
-  :global(.fiction), :global(.reader[data-dome]) {
+  :global(.fiction), :global(.reader) {
     isolation: isolate;
     --hei: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
     --kai: KaiTi, STKaiti, "Kaiti SC", "BiauKai", serif;
   }
   .immersive:has(dialog[open]) #reader-menu { visibility: hidden; opacity: 0 }
   :global(html:has(.immersive dialog[open])) { overflow: hidden; scrollbar-gutter: stable }
-  .mag-menu { display: none }
-  :global(.reader[data-dome]) .mag-menu.ready { display: block; position: absolute; inset: 1rem 5vw auto; z-index: 4 }
+  .article-menu { display: none }
+  :global(.reader) .article-menu.ready { display: block; position: absolute; inset: 1rem 5vw auto; z-index: 4 }
   #article-directory { background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); width: min(26rem, 92vw); max-height: 75dvh; border-radius: .75rem }
   #article-directory::backdrop { background: #03071799 }
-  #article-directory form { display: flex; align-items: center; justify-content: space-between; color: var(--accent) }
+  #article-directory form { display: flex; align-items: center; justify-content: space-between; color: var(--accent); position: sticky; top: -1em; background: var(--paper); z-index: 1 }
   #article-directory button { width: 44px; justify-content: center; font-size: 1.5rem }
   #article-directory a { display: flex; white-space: normal; overflow-wrap: anywhere; border-top: 1px solid var(--hairline) }
   #article-directory .sub { padding-left: 1.4em; color: var(--secondary) }
@@ -337,6 +363,7 @@ const hasOutline = magazine && outline.length > 1;
   }
   .reader-bottom button, .reader-top a { pointer-events: auto; text-shadow: inherit }
   .reader-bottom button[aria-pressed="true"] { color: var(--accent) }
+  .reader-bottom button.dialogue-mode:not([hidden]) { gap: 0 }
   @media (max-width: 760px) {
     .ready { --edge: 5vw }
     .room { background-position: 76% center; opacity: .14; mask-image: linear-gradient(black, #0005 36%, #0004 76%, #000a) }
@@ -355,6 +382,16 @@ const hasOutline = magazine && outline.length > 1;
   }
   @media (max-width: 365px) {
     .ready .reader-bottom { gap: .1rem; font-size: .8rem }
+  }
+  @media (max-width: 400px) {
+    .article-menu .reader-bottom:has(.dialogue-mode:not([hidden])):has(#open-directory:not([hidden])) {
+      gap: 0;
+      button { min-width: 44px; justify-content: center }
+      .dialogue-mode span, #open-settings span { display: none }
+    }
+  }
+  @media (max-width: 340px) {
+    .article-menu .reader-bottom:has(.dialogue-mode:not([hidden])):has(#open-directory:not([hidden])) .track-state { display: none }
   }
   @media (prefers-reduced-motion: no-preference) {
     .room { transition: opacity .25s }
