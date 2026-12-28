@@ -227,9 +227,9 @@ const storyEnd = '/posts/' + data.slug + '/#afterword';
     overflow-wrap: anywhere;
   }
   .story > :global(p) { margin: .55em 0; text-indent: 2em }
-  .fiction[data-genre="小说"] .story > :global(p) { margin: 0 }
-  /* 小说中独立的 Markdown 分隔线表示停顿，随正文字号空出一行。 */
-  .fiction[data-genre="小说"] .story > :global(hr) {
+  .fiction:is([data-genre="小说"], [data-genre="随笔"]) .story > :global(p) { margin: 0 }
+  /* 小说和随笔中的 Markdown 分隔线表示停顿，随正文行高空出一行。 */
+  .fiction:is([data-genre="小说"], [data-genre="随笔"]) .story > :global(hr) {
     height: 1lh;
     border: none;
     margin: 0;
