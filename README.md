@@ -33,6 +33,8 @@
 
 画廊场景清单见 `src/data/gallery.ts`，表情仍由 `src/data/expressions.json` 管理。构建时从原图生成 `dist/thumbs/` 下的 WebP，CG 列表宽 512 像素，表情列表宽 240 像素，藏书室画框宽 768 像素。替换原图后重新构建即可。画廊打开相应面板时加载预览，点击大图仍使用原文件。
 
+《宵明的像素相簿》位于 CG 鉴赏的最后一格，入口为 `/gallery/pixel/`。画廊用第 56 景《天台上的收音机》作封面，普通 CG 的上一张、下一张只在单幅插画之间切换。相簿的图片、题注、梦境配对及可切换的画稿见 `src/data/pixel-album.json`，篇章和翻阅顺序见 `src/data/pixel-chapters.ts`。图片编号用于定位作品，调整顺序时保留原编号。相簿大图和缩略图分别存放在 `public/pixel-album/` 和 `public/pixel-album/thumbs/`，使用预先转换好的 WebP。
+
 文学副音轨里的立绘在展开后才加载，剧透对白需再展开一次。含 `$` 的 Markdown 正文会加载 KaTeX 样式，支持原有的行内和独立公式。
 
 ## GitHub Pages 发布

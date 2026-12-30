@@ -3,7 +3,8 @@ import { english, serif, symbol } from './brand';
 
 const backgrounds = {
   home: 'coast', academic: 'study-writing', literature: 'library/room',
-  miscellany: 'dome-observe', gallery: 'lounge-welcome', about: 'coast-dawn'
+  miscellany: 'dome-observe', gallery: 'lounge-welcome', about: 'coast-dawn',
+  pixel: 'pixel-album/56'
 };
 export interface Card {
   scene: keyof typeof backgrounds;

@@ -1,0 +1,87 @@
+---
+import '../../styles/pixel-album.css';
+import { chapters, works, order } from '../../data/pixel-chapters';
+const canonical = new URL('/gallery/pixel/', Astro.site ?? Astro.url.origin);
+const title = '宵明的像素相簿 · 宵明画廊';
+const description = '翻开宵明的像素相簿，从千禧年的上海出发，沿着夏夜的天台走入梦里。';
+const card = new URL('/share/gallery/pixel/card.jpg', canonical);
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="referrer" content="same-origin" />
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical.href} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>{title}</title>
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:site_name" content="宵月观测所" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical.href} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image" content={card.href} />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={title} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={card.href} />
+  <meta name="twitter:image:alt" content={title} />
+</head>
+<body>
+<header id="top">
+<div class="heading">
+<a class="to-gallery" href="/gallery/?focus=pixel#album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>CG 鉴赏</a>
+<a class="brand" href="#chapter-0" aria-label="宵明的像素相簿首页"><svg viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path d="M11 3h5v2h-4v3H9v4H7v6h2v4h3v2h5v2h6v-2h4v-3h2v4h-3v3h-5v2H11v-2H7v-3H4v-4H2V11h2V8h3V5h4z"/><path fill="#a5d9ff" d="M21 3h2v4h2v2h4v2h-4v2h-2v4h-2v-4h-2v-2h-4V9h4V7h2z"/><path d="M14 16h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg>宵明的像素相簿</a>
+</div>
+<nav aria-label="相簿篇章">
+  {chapters.map(c => <a href={'#chapter-' + c.index}>{c.title}</a>)}
+</nav>
+<a href="#all" class="index"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>全册索引</a>
+</header>
+<main id="home" hidden>
+<section class="hero">
+<img id="cover" alt="" fetchpriority="high" />
+<div class="copy"><div class="over" id="vol"></div><h1 id="chapter-title"></h1><div class="en" id="subtitle"></div>
+<p id="intro"></p>
+<div class="actions"><a class="start" id="first">开始翻阅 <svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a class="jump" id="special"></a></div></div>
+<a class="cover-link" id="coverlink"></a>
+</section>
+<section class="lower"><div class="section"><h2>分辑选读</h2><div class="line"></div><a class="note" id="showall">本篇一览　↗</a></div><div id="parts"></div></section>
+</main>
+<main id="list" hidden></main>
+<main id="reader" hidden>
+<div class="row"><div class="links"><a class="icon" id="back" href="#chapter-0"><svg viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>返回</a><span class="trail" id="trail"></span></div>
+<div class="tools">
+<a class="icon" id="contents" aria-label="本篇一览"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>目录</span></a>
+<button class="icon" id="hide" aria-label="只看画面" title="点击画面可恢复菜单"><svg viewBox="0 0 24 24"><path d="M1 12Q12 -3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>只看画面</span></button>
+<button id="full" class="icon" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>全屏</span></button>
+</div></div>
+<div class="stage"><img id="art" alt="" role="button" tabindex="0" draggable="false" title="轻触画面显示或隐藏菜单" /></div>
+<div class="cap">
+<div class="caption" aria-live="polite"><span class="number" id="tag"></span><h2 id="piece"></h2><p id="caption"></p></div>
+<button id="jump" class="icon"></button>
+<div class="step"><button class="icon" id="prev" aria-label="上一幅"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><span id="counter"></span><button class="icon" id="next" aria-label="下一幅"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+</div>
+</main>
+<noscript>
+  <main class="lower">
+    <h1>宵明的像素相簿</h1>
+    <div class="mosaic">
+      {order.map(id => <a href={works[id].src} class="tile">
+        <span class="thumb"><img src={works[id].thumb} loading="lazy" alt="" /></span>
+        <span class="title">{works[id].title}</span>
+      </a>)}
+    </div>
+  </main>
+</noscript>
+<script>
+  import '../../scripts/pixel-album';
+</script>
+</body>
+</html>

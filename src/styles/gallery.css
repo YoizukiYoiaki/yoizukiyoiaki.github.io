@@ -91,6 +91,39 @@ body:has(.lounge) header[inert], .lounge #catalogue[inert] { opacity: 0 }
 .lounge .pictures a { text-align: center; font-size: 1rem; letter-spacing: .06em }
 .lounge .pictures img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: .35rem; border: 1px solid #ffdeb529 }
 .lounge .pictures a:hover img { border-color: var(--gold) }
+.lounge .book-cover { position:relative; display:block; margin-bottom:.35rem }
+.lounge .book-cover img { margin:0; height:auto }
+.lounge .book-mark {
+  position:absolute;
+  right:.65rem;
+  bottom:.65rem;
+  display:flex;
+  align-items:center;
+  gap:.42em;
+  padding:.24em .74em;
+  font-size:.8rem;
+  color:var(--gold);
+  line-height:1.5;
+  letter-spacing:.12em;
+  background:#150d24d9;
+  box-shadow:0 2px 8px #1007194d;
+  border:1px solid #ffe6b582;
+  border-radius:2px;
+}
+.lounge .pixel-album:is(:hover,:focus-visible) .book-mark {
+  color:#24142e;
+  background:var(--gold);
+  text-shadow:none;
+}
+@media (max-width:760px), (orientation:portrait) {
+  .lounge .pixel-album:last-child:nth-child(odd) {
+    grid-column:1/-1;
+    width:calc((100% - .8rem)/2);
+    justify-self:center;
+  }
+  .lounge .book-mark { font-size:.7rem; padding:.12em .42em; right:.3rem; bottom:.3rem }
+  .lounge .book-mark svg { width:14px; height:14px }
+}
 .lounge #faces img { aspect-ratio: 1; background: linear-gradient(transparent,#63517b55) }
 .lounge dialog {
   background: #0d0916;
@@ -126,6 +159,8 @@ body:has(.lounge) header[inert], .lounge #catalogue[inert] { opacity: 0 }
   .lounge #faces .pictures { grid-template-columns: repeat(3,1fr) }
   .lounge .pictures a, .lounge dialog span { font-size: .86rem }
   .lounge:has(.panel:target) #catalogue { align-items: center }
+  /* CG 缩略图的图名也需要避开竖屏客厅中间的灯光。 */
+  .lounge:has(#album:target) #catalogue { background: #100b1ddd }
 }
 @media (orientation: portrait) and (max-height: 710px) {
   .lounge .interior[data-scene="album"],

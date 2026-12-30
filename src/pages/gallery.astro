@@ -53,6 +53,24 @@ const collections = [
                 <span>{item.name}</span>
               </a>
             ))}
+            {c.id === 'album' && (
+              <a class="pixel-album" href="/gallery/pixel/" aria-label="翻开画集《宵明的像素相簿》">
+                <span class="book-cover">
+                  <template>
+                    <img src="/pixel-album/thumbs/56.webp" width="600" height="338"
+                      alt="天台上的收音机，宵明在晚霞下眺望上海。" loading="lazy" decoding="async" />
+                  </template>
+                  <noscript><img src="/pixel-album/thumbs/56.webp" alt="天台上的收音机" loading="lazy" /></noscript>
+                  <span class="book-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" />
+                    </svg>画集
+                  </span>
+                </span>
+                <span>宵明的像素相簿</span>
+              </a>
+            )}
           </div>
         </section>
       ))}
@@ -85,6 +103,23 @@ const collections = [
     }
   }
   loadPanel();
+  const cover = document.querySelector<HTMLAnchorElement>('.pixel-album')!;
+  const url = new URL(location.href);
+  const lounge = url.searchParams.get('lounge');
+  if (lounge) cover.search = new URLSearchParams({lounge}).toString();
+  // 从相簿合上时回到封面所在的末行，正常进入 CG 鉴赏仍从第一张开始。
+  if (location.hash === '#album' && url.searchParams.get('focus') === 'pixel') {
+    const panel = document.getElementById('album')!;
+    const reveal = () => {
+      if (location.hash !== '#album') return;
+      panel.scrollTop = panel.scrollHeight;
+      cover.focus({preventScroll:true});
+    };
+    if (document.readyState === 'complete') reveal();
+    else window.addEventListener('load', reveal, {once:true});
+    url.searchParams.delete('focus');
+    history.replaceState(history.state, '', url);
+  }
   function display(i: number) {
     index = (i + items.length) % items.length;
     const item = items[index];
@@ -93,7 +128,7 @@ const collections = [
     label.textContent = item.textContent!.trim() + '　' + (index + 1) + ' / ' + items.length;
   }
   for (const grid of document.querySelectorAll('.pictures')) {
-    const links = [...grid.querySelectorAll('a')];
+    const links = [...grid.querySelectorAll<HTMLAnchorElement>('a:not(.pixel-album)')];
     links.forEach((link, i) => link.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
