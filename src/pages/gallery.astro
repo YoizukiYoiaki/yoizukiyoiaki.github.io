@@ -2,6 +2,7 @@
 import Page from '../layouts/Page.astro';
 import CatalogueToggle from '../components/CatalogueToggle.astro';
 import GalleryProfile from '../components/GalleryProfile.astro';
+import GalleryViewer from '../components/GalleryViewer.astro';
 import { album, faces, loungeScenes } from '../data/gallery';
 import '../styles/gallery.css';
 
@@ -45,7 +46,7 @@ const collections = [
           <h2>{c.title}</h2>
           <div class="pictures">
             {c.items.map(item => (
-              <a href={item.src}>
+              <a href={item.src} data-photo={item.name} aria-haspopup="dialog">
                 <template>
                   <img src={'/thumbs' + item.src} alt={item.alt} loading="lazy" decoding="async" />
                 </template>
@@ -76,23 +77,12 @@ const collections = [
       ))}
     </div>
     <CatalogueToggle />
-    <dialog aria-label="大图鉴赏">
-      <form method="dialog"><button aria-label="关闭大图">×</button></form>
-      <img alt="" />
-      <div>
-        <button aria-label="上一张">←</button>
-        <span aria-live="polite"></span>
-        <button aria-label="下一张">→</button>
-      </div>
-    </dialog>
+    <GalleryViewer />
   </main>
 </Page>
 <script>
-  const viewer = document.querySelector<HTMLDialogElement>('.lounge dialog')!;
-  const photo = viewer.querySelector('img')!;
-  const label = viewer.querySelector('span')!;
-  let items: HTMLAnchorElement[] = [];
-  let index = 0;
+  import { initGalleryViewer } from '../scripts/gallery-viewer';
+
   // 未打开面板的图片留在模板中，首次进入时再交给浏览器懒加载。
   function loadPanel() {
     // 直链首次执行模块时，浏览器可能尚未设置 :target。
@@ -103,6 +93,7 @@ const collections = [
     }
   }
   loadPanel();
+  initGalleryViewer();
   const cover = document.querySelector<HTMLAnchorElement>('.pixel-album')!;
   const url = new URL(location.href);
   const lounge = url.searchParams.get('lounge');
@@ -120,32 +111,7 @@ const collections = [
     url.searchParams.delete('focus');
     history.replaceState(history.state, '', url);
   }
-  function display(i: number) {
-    index = (i + items.length) % items.length;
-    const item = items[index];
-    photo.src = item.href;
-    photo.alt = item.querySelector('img')!.alt;
-    label.textContent = item.textContent!.trim() + '　' + (index + 1) + ' / ' + items.length;
-  }
-  for (const grid of document.querySelectorAll('.pictures')) {
-    const links = [...grid.querySelectorAll<HTMLAnchorElement>('a:not(.pixel-album)')];
-    links.forEach((link, i) => link.onclick = event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      items = links;
-      display(i);
-      viewer.showModal();
-    });
-  }
-  const [prev, next] = viewer.querySelectorAll('div button');
-  prev.addEventListener('click', () => display(index - 1));
-  next.addEventListener('click', () => display(index + 1));
-  viewer.onkeydown = event => {
-    if (event.key === 'ArrowLeft') display(index - 1);
-    if (event.key === 'ArrowRight') display(index + 1);
-  };
   window.addEventListener('hashchange', () => {
-    viewer.close();
     loadPanel();
     const panel = document.querySelector('.panel:target');
     if (panel) panel.scrollTop = 0;

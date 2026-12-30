@@ -88,9 +88,11 @@ body:has(.lounge) header[inert], .lounge #catalogue[inert] { opacity: 0 }
 }
 .lounge .pictures { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.3rem; padding: .25rem .6rem 2rem .25rem }
 .lounge #faces .pictures { grid-template-columns: repeat(6,1fr) }
-.lounge .pictures a { text-align: center; font-size: 1rem; letter-spacing: .06em }
+.lounge .pictures a { text-align: center; font-size: 1rem; letter-spacing: .06em; scroll-margin-block: .8rem }
 .lounge .pictures img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: .35rem; border: 1px solid #ffdeb529 }
-.lounge .pictures a:hover img { border-color: var(--gold) }
+.lounge .pictures a:is(:hover,:focus) img { border-color: var(--gold) }
+.lounge .pictures a:focus { color: var(--gold) }
+.lounge .pictures a:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px }
 .lounge .book-cover { position:relative; display:block; margin-bottom:.35rem }
 .lounge .book-cover img { margin:0; height:auto }
 .lounge .book-mark {
@@ -124,22 +126,15 @@ body:has(.lounge) header[inert], .lounge #catalogue[inert] { opacity: 0 }
   .lounge .book-mark { font-size:.7rem; padding:.12em .42em; right:.3rem; bottom:.3rem }
   .lounge .book-mark svg { width:14px; height:14px }
 }
-.lounge #faces img { aspect-ratio: 1; background: linear-gradient(transparent,#63517b55) }
-.lounge dialog {
-  background: #0d0916;
-  border: none;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  color: inherit;
+.lounge:has(#faces:target) #catalogue {
+  backdrop-filter: blur(12px);
+  background: linear-gradient(115deg,#160e24d9,#150f24f5 78%);
 }
-.lounge dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto }
-.lounge dialog form { text-align: right }
-.lounge dialog img { width: 100%; height: 100%; object-fit: contain }
-.lounge dialog div { display: flex; align-items: center; justify-content: center; gap: 2vw; padding-bottom: env(safe-area-inset-bottom) }
-.lounge dialog button { font: 1.5rem system-ui; min-width: 48px }
+.lounge #faces img {
+  aspect-ratio: 1;
+  background: radial-gradient(ellipse at 50% 64%,#574566,transparent 75%),#211931;
+}
+html:has(.lounge dialog[open]) { overflow: hidden }
 @media (max-width: 760px), (orientation: portrait) {
   body:has(.lounge) header { justify-content: center; padding: .8rem .25rem 2rem }
   body:has(.lounge) nav { justify-content: center; gap: .25rem 3vw; font-size: clamp(.72rem,3.2vw,.93rem); letter-spacing: 0 }
@@ -157,7 +152,7 @@ body:has(.lounge) header[inert], .lounge #catalogue[inert] { opacity: 0 }
   .lounge .choices a { padding: .25rem 0 }
   .lounge .pictures { grid-template-columns: repeat(2,1fr); gap: .8rem }
   .lounge #faces .pictures { grid-template-columns: repeat(3,1fr) }
-  .lounge .pictures a, .lounge dialog span { font-size: .86rem }
+  .lounge .pictures a { font-size: .86rem }
   .lounge:has(.panel:target) #catalogue { align-items: center }
   /* CG 缩略图的图名也需要避开竖屏客厅中间的灯光。 */
   .lounge:has(#album:target) #catalogue { background: #100b1ddd }

@@ -19,6 +19,10 @@
   }
   view.hidden = false;
   view.addEventListener('click', () => setVisible(catalogue.inert));
+  // 画廊面板会收起眼睛按钮，后退进入面板时要同时恢复目录。
+  window.addEventListener('hashchange', () => {
+    if (catalogue.inert && catalogue.querySelector('.panel:target')) setVisible(true);
+  });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && catalogue.inert) setVisible(true);
   });
