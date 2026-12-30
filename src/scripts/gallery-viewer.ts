@@ -1,9 +1,11 @@
 import { initGestures } from './gallery-gestures';
+import { initComparison } from './gallery-comparison';
 
 export function initGalleryViewer() {
   const viewer = document.querySelector<HTMLDialogElement>('#gallery-viewer')!;
   const stage = viewer.querySelector<HTMLElement>('.stage')!;
   const image = stage.querySelector('img')!;
+  const line = viewer.querySelector<HTMLElement>('[data-line-text]')!;
   const name = viewer.querySelector<HTMLElement>('[data-name]')!;
   const count = viewer.querySelector<HTMLElement>('[data-count]')!;
   const collection = viewer.querySelector<HTMLElement>('[data-collection]')!;
@@ -20,7 +22,7 @@ export function initGalleryViewer() {
     viewer.classList.toggle('bare');
     stage.focus({preventScroll: true});
   }
-  const gestures = initGestures(stage, change, toggleMenu, percent => {
+  const gestures = initGestures(viewer.querySelector<HTMLElement>('.images')!, change, toggleMenu, percent => {
     reset.textContent = percent + '%';
     smaller.disabled = percent <= 100;
     bigger.disabled = percent >= 500;
@@ -31,16 +33,39 @@ export function initGalleryViewer() {
     panel: grid.closest<HTMLElement>('.panel')!,
     photos: [...grid.querySelectorAll<HTMLAnchorElement>('a[data-photo]')]
   }));
+  const faces = groups.find(g => g.panel.id === 'faces')!;
+  const comparison = initComparison(viewer, faces.photos, pair => {
+    if (closing) return;
+    const state = {...history.state, galleryPair: pair};
+    if (viewer.classList.contains('comparing')) {
+      history.replaceState(state, '');
+      comparison.render(pair);
+    } else {
+      // 从单张进入时保留上一层大图，切换两侧表情不累积历史记录。
+      history.pushState(state, '');
+      syncHistory();
+    }
+  });
+  button('compare').onclick = () => {
+    if (current && faces.panel.contains(current)) comparison.fromPhoto(faces.photos.indexOf(current));
+  };
   function display(group: typeof groups[number], index: number) {
+    const wasPair = viewer.classList.contains('comparing');
+    if (wasPair) viewer.classList.remove('comparing', 'bare');
+    viewer.setAttribute('aria-label', '大图鉴赏');
+    button('close').setAttribute('aria-label', '关闭大图');
+    button('close').title = '返回目录（Esc）';
     current = group.photos[index];
     viewer.dataset.panel = group.panel.id;
     collection.textContent = group.panel.querySelector('h2')!.textContent;
     name.textContent = current.dataset.photo!;
+    line.textContent = current.dataset.line ?? '';
     count.textContent = (index + 1) + ' / ' + group.photos.length;
     image.alt = current.querySelector('img')?.alt ?? current.dataset.photo!;
     stage.setAttribute('aria-description', image.alt);
     image.src = current.href;
     if (!viewer.open) viewer.showModal();
+    if (wasPair) button('compare').focus({preventScroll: true});
     gestures.reset();
   }
   for (const group of groups) {
@@ -51,8 +76,10 @@ export function initGalleryViewer() {
       display(group, index);
     }));
   }
-  function change(delta: number) {
-    if (!current || closing) return;
+  function change(delta: number, side = document.activeElement === stage ? 0 : 1) {
+    if (closing) return;
+    if (viewer.classList.contains('comparing')) return comparison.step(side, delta);
+    if (!current) return;
     const group = groups.find(g => g.panel.id === viewer.dataset.panel)!;
     const length = group.photos.length;
     const index = (group.photos.indexOf(current) + delta + length) % length;
@@ -69,17 +96,34 @@ export function initGalleryViewer() {
     closing = false;
     const group = groups.find(g => location.hash === '#' + g.panel.id);
     const index = history.state?.galleryPhoto;
+    const pair = history.state?.galleryPair;
+    if (group === faces && comparison.valid(pair)) {
+      const fromSingle = Number.isInteger(index) && group.photos[index];
+      const back = fromSingle ? '返回单张' : '表情鉴赏';
+      viewer.classList.add('comparing');
+      viewer.classList.remove('bare');
+      viewer.dataset.panel = 'faces';
+      viewer.setAttribute('aria-label', '表情对比');
+      collection.textContent = back;
+      button('close').setAttribute('aria-label', fromSingle ? back : '关闭表情对比');
+      button('close').title = back + '（Esc）';
+      comparison.render(pair);
+      if (!viewer.open) viewer.showModal();
+      button('close').focus({preventScroll: true});
+      gestures.reset();
+      return;
+    }
     if (group && Number.isInteger(index) && group.photos[index]) {
       display(group, index);
       return;
     }
     if (!viewer.open) return;
-    const last = current;
+    const last = viewer.classList.contains('comparing') ? comparison.entry : current;
     current = undefined;
     viewer.close();
     clearTimeout(noticeTimer);
     notice.textContent = '';
-    viewer.classList.remove('bare');
+    viewer.classList.remove('bare', 'comparing');
     gestures.reset();
     if (ownsFullscreen && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     ownsFullscreen = false;
@@ -137,7 +181,7 @@ export function initGalleryViewer() {
     else close();
   });
   viewer.addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLSelectElement) return;
     switch (e.key.toLowerCase()) {
       case 'arrowleft': change(-1); break;
       case 'arrowright': change(1); break;
@@ -147,7 +191,7 @@ export function initGalleryViewer() {
       case 'm': toggleMenu(); break;
       case 'f': if (!full.hidden) full.click(); break;
       case 'enter': case ' ':
-        if (e.target !== stage) return;
+        if (!(e.target instanceof HTMLElement && e.target.classList.contains('stage'))) return;
         toggleMenu();
         break;
       default: return;

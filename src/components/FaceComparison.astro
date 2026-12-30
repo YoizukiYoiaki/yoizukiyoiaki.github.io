@@ -1,0 +1,152 @@
+---
+import { faces } from '../data/gallery';
+import { facePairs } from '../data/face-lines';
+
+function index(name: string) {
+  const i = faces.findIndex(face => face.name === name);
+  if (i === -1) throw new Error('对比组中找不到表情「' + name + '」');
+  return i;
+}
+---
+<div class="comparison">
+  <div class="halves">
+    {['左', '右'].map(side => (
+      <div class="side">
+        <div class="picker">
+          <button type="button" data-shift="-1" aria-label={side + '侧上一张'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+          </button>
+          <div class="choice">
+            <select aria-label={side + '侧表情'}>
+              {faces.map((face, i) => <option value={i}>{face.name}</option>)}
+            </select>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <button type="button" data-shift="1" aria-label={side + '侧下一张'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+        <p aria-live="polite" aria-atomic="true"></p>
+      </div>
+    ))}
+    <button type="button" data-swap aria-label="交换左右表情" title="交换左右">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>
+    </button>
+  </div>
+  <div class="presets" role="group" aria-label="推荐对比">
+    {facePairs.map(([label, left, right]) => (
+      <button type="button" data-left={index(left)} data-right={index(right)}
+        title={left + ' · ' + right} aria-label={label + '，' + left + '与' + right} aria-pressed="false">
+        <span class="preview" aria-hidden="true">
+          {[left, right].map(name => (
+            <span style={'--portrait: url(/thumbs' + faces[index(name)].src + ')'}></span>
+          ))}
+        </span>
+        {label}
+      </button>
+    ))}
+  </div>
+</div>
+
+<style>
+  .comparison { display: none }
+  :global(dialog.comparing:not(.bare)) .comparison {
+    display: block;
+    background: linear-gradient(110deg,#21172c,#130f20);
+    border-top: 1px solid var(--hair);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .halves { position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .side { text-align: center; padding: .75rem 2rem 1rem }
+  .side:first-child { border-right: 1px solid var(--hair) }
+  .picker, .choice, button, .presets { display: flex; align-items: center; justify-content: center }
+  .picker { gap: 1.4rem }
+  .choice { position: relative }
+  .choice svg { position: absolute; right: .3rem; pointer-events: none; color: var(--gold); width: 16px }
+  button, select {
+    color: inherit;
+    font: inherit;
+    letter-spacing: .08em;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  select {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--gold);
+    padding: 0 1.6rem 0 .4rem;
+    text-align: center;
+    text-align-last: center;
+    font-size: clamp(1.08rem,1.6vw,1.5rem);
+    letter-spacing: .12em;
+  }
+  option { background: #21172c; color: #fff4e5; font-size: 1rem }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px }
+  button:hover, select:hover { color: var(--gold) }
+  svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round }
+  [data-swap] {
+    position: absolute;
+    left: 50%;
+    top: .75rem;
+    transform: translateX(-50%);
+    color: var(--gold);
+    border: 1px solid #ffdfaa55;
+    background: #271b31;
+    border-radius: 50%;
+  }
+  [data-swap]:hover { border-color: var(--gold) }
+  p { margin: .3rem 0 0; line-height: 1.75; font-size: clamp(.95rem,1.2vw,1.15rem); letter-spacing: .04em; text-wrap: balance }
+  .presets { padding: .35rem 0; gap: 2.5rem; border-top: 1px solid var(--hair); background: #100c19 }
+  .presets button { font-size: .94rem; position: relative; color: #d4c7dd; gap: .65em }
+  .presets button::before { content: "✧"; font-size: .84em }
+  .presets button:is(:hover,[aria-pressed="true"]) { color: var(--gold) }
+  .presets button[aria-pressed="true"]::before { content: "✦" }
+  .preview { display: none }
+  @media (max-width: 760px) {
+    .side { padding: .55rem .7rem .9rem }
+    .picker { gap: 0 }
+    select { font-size: 1rem; letter-spacing: .06em }
+    p { font-size: .91rem; text-align: left; text-wrap: pretty; line-height: 1.65 }
+    [data-swap] { top: .55rem }
+    .presets { gap: clamp(.5rem,4vw,1.8rem); padding: .1rem 0 }
+    .presets button { font-size: .82rem; gap: .3rem; letter-spacing: .015em }
+  }
+  @media (max-width: 545px) {
+    [data-shift] { display: none }
+    .side:first-child .picker { padding-right: 1.2rem }
+    .side:nth-child(2) .picker { padding-left: 1.2rem }
+  }
+  @media (max-width: 355px) {
+    select, p { font-size: .83rem }
+    .side { padding-inline: .5rem }
+    .presets button { font-size: .78rem }
+  }
+  @media (orientation: portrait) and (min-height: 680px) {
+    .side { padding: .65rem clamp(.8rem,3.8vw,2rem) 1.15rem }
+    p { min-height: 3.3em; line-height: 1.65 }
+    .presets { padding: 1rem 0; justify-content: space-evenly; gap: 0 }
+    .presets button { flex-direction: column; gap: .55rem; font-size: clamp(.8rem, 3.55vw, 1rem); width: 29% }
+    .presets button::before { display: none }
+    .preview { display: flex }
+    .preview span {
+      width: clamp(40px,12.5vw,68px);
+      aspect-ratio: 1;
+      background: #352841 var(--portrait) center / contain no-repeat;
+      border: 1px solid #e5cef357;
+      border-radius: 50%;
+    }
+    .preview span + span { margin-left: -1em; box-shadow: -3px 0 0 #100c19 }
+    [aria-pressed="true"] .preview span { border-color: var(--gold) }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .presets { display: none }
+    .side { padding: 0 1.6rem .4rem }
+    [data-swap] { top: 0 }
+    select { font-size: 1rem }
+    p { margin: 0; font-size: .82rem; line-height: 1.5; text-align: center }
+  }
+</style>

@@ -6,12 +6,14 @@ const clamp = (value: number, range: number) => Math.max(-range, Math.min(range,
 const maxZoom = 5;
 
 export function initGestures(
-  stage: HTMLElement,
-  change: (delta: number) => void,
+  surface: HTMLElement,
+  change: (delta: number, side: number) => void,
   toggle: () => void,
   report: (percent: number) => void
 ) {
-  const image = stage.querySelector('img')!;
+  const stages = [...surface.querySelectorAll<HTMLElement>('.stage')];
+  const images = stages.map(stage => stage.querySelector('img')!);
+  let side = 0;
   const pointers = new Map<number, Point>();
   let zoom = 1;
   let offset = origin;
@@ -22,16 +24,20 @@ export function initGestures(
 
   // 根据 object-fit: contain 的实际画幅限位，避免拖到画面外的留白。
   function render() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    const iw = image.naturalWidth || w, ih = image.naturalHeight || h;
+    const w = stages[0].clientWidth, h = stages[0].clientHeight;
+    const iw = images[0].naturalWidth || w, ih = images[0].naturalHeight || h;
     if (!w || !h) return;
     const fit = Math.min(w / iw, h / ih);
     offset = {
       x: clamp(offset.x, Math.max(0, (iw * fit * zoom - w) / 2)),
       y: clamp(offset.y, Math.max(0, (ih * fit * zoom - h) / 2))
     };
-    image.style.transform = 'translate(' + offset.x + 'px,' + offset.y + 'px) scale(' + zoom + ')';
-    stage.classList.toggle('zoomed', zoom > 1);
+    // 两张表情共用同一画幅，缩放后保持眼睛、嘴角等细节对齐。
+    const transform = 'translate(' + offset.x + 'px,' + offset.y + 'px) scale(' + zoom + ')';
+    stages.forEach((stage, i) => {
+      images[i].style.transform = transform;
+      stage.classList.toggle('zoomed', zoom > 1);
+    });
     report(Math.round(zoom * 100));
   }
 
@@ -45,8 +51,11 @@ export function initGestures(
     zoom = next;
     render();
   }
-  function point(e: MouseEvent) {
-    const rect = stage.getBoundingClientRect();
+  function sideOf(e: MouseEvent) {
+    return e.target === stages[1] ? 1 : 0;
+  }
+  function point(e: MouseEvent, i = side) {
+    const rect = stages[i].getBoundingClientRect();
     return {x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2};
   }
   function cancelTap() {
@@ -66,9 +75,13 @@ export function initGestures(
     }
   }
 
-  stage.addEventListener('pointerdown', e => {
+  surface.addEventListener('pointerdown', e => {
     if (e.button !== 0 || pointers.size >= 2) return;
-    stage.setPointerCapture(e.pointerId);
+    if (!pointers.size) {
+      if (side !== sideOf(e)) cancelTap();
+      side = sideOf(e);
+    }
+    stages[side].setPointerCapture(e.pointerId);
     const p = point(e);
     if (!pointers.size) {
       start = p;
@@ -79,7 +92,7 @@ export function initGestures(
     }
     pointers.set(e.pointerId, p);
   });
-  stage.addEventListener('pointermove', e => {
+  surface.addEventListener('pointermove', e => {
     const previous = pointers.get(e.pointerId);
     if (!previous) return;
     const p = point(e);
@@ -96,30 +109,30 @@ export function initGestures(
       scaleTo(zoom, previous, p);
     }
   });
-  stage.addEventListener('pointerup', e => {
+  surface.addEventListener('pointerup', e => {
     if (!pointers.delete(e.pointerId) || pointers.size || pinched) return;
     const p = point(e);
     const dx = p.x - start.x, dy = p.y - start.y;
     if (!moved && distance(start, p) <= 8) {
       tap(p);
     } else if (zoom === 1 && Math.abs(dx) > 44 && Math.abs(dx) > 1.3 * Math.abs(dy)) {
-      change(dx < 0 ? 1 : -1);
+      change(dx < 0 ? 1 : -1, side);
     }
   });
   function cancelPointer(e: PointerEvent) {
     if (pointers.delete(e.pointerId)) pinched = true;
   }
-  stage.addEventListener('pointercancel', cancelPointer);
-  stage.addEventListener('lostpointercapture', cancelPointer);
-  stage.addEventListener('wheel', e => {
+  surface.addEventListener('pointercancel', cancelPointer);
+  surface.addEventListener('lostpointercapture', cancelPointer);
+  surface.addEventListener('wheel', e => {
     if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const step = e.deltaMode === 0 ? e.deltaY / 500 : Math.sign(e.deltaY) / 5;
-    scaleTo(zoom * Math.exp(-step), point(e));
+    scaleTo(zoom * Math.exp(-step), point(e, sideOf(e)));
   }, {passive: false});
-  stage.addEventListener('click', e => { if (e.detail === 0) toggle(); });
-  image.addEventListener('load', render);
-  new ResizeObserver(render).observe(stage);
+  surface.addEventListener('click', e => { if (e.detail === 0) toggle(); });
+  images[0].addEventListener('load', render);
+  new ResizeObserver(render).observe(stages[0]);
   return {
     adjust(step: number) {
       cancelTap();

@@ -1,3 +1,6 @@
+---
+import FaceComparison from './FaceComparison.astro';
+---
 <dialog id="gallery-viewer" aria-label="大图鉴赏">
   <div class="tools">
     <button type="button" data-close aria-label="关闭大图" title="返回目录（Esc）">
@@ -27,9 +30,19 @@
       </button>
     </div>
   </div>
-  <div class="stage" role="button" tabindex="0" aria-label="切换鉴赏菜单"
-    title="轻点隐藏或显示菜单，双击缩放，放大后可拖动">
-    <img alt="" draggable="false" />
+  <div class="pair-heading">
+    <span>表情对比</span>
+    <span>单侧滑动换图　·　双击同步放大</span>
+  </div>
+  <div class="images">
+    <div class="stage" role="button" tabindex="0" aria-label="切换鉴赏菜单"
+      title="轻点隐藏或显示菜单，双击缩放，放大后可拖动">
+      <img alt="" draggable="false" />
+    </div>
+    <div class="stage second" role="button" tabindex="0" aria-label="切换鉴赏菜单"
+      title="两边同步缩放，左右滑动只切换当前一侧">
+      <img alt="" draggable="false" />
+    </div>
   </div>
   <span class="notice" role="status"></span>
   <div class="caption">
@@ -37,6 +50,15 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1Q13.5 10.5 23 12Q13.5 13.5 12 23Q10.5 13.5 1 12Q10.5 10.5 12 1Z"/></svg>
       <span data-name></span>
     </div>
+    <div class="speech" aria-live="polite" aria-atomic="true">
+      <span class="speaker">宵明</span>
+      <span data-line-text></span>
+    </div>
+    <button type="button" data-compare title="将当前表情放到左侧对比" aria-label="表情对比">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="4" width="8" height="16" rx="1"/><rect x="14" y="4" width="8" height="16" rx="1"/>
+      </svg>对比
+    </button>
     <div class="step">
       <button type="button" data-prev aria-label="上一张" title="上一张（←）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
@@ -47,6 +69,7 @@
       </button>
     </div>
   </div>
+  <FaceComparison />
 </dialog>
 
 <style>
@@ -74,7 +97,18 @@
   dialog::backdrop { background: #0b0913 }
   dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto }
   dialog.bare { grid-template-rows: minmax(0,1fr) }
-  .bare .tools, .bare .caption, button[hidden] { display: none }
+  .bare .tools, .bare .caption, button[hidden], .comparing .caption, dialog:not(.comparing) .second,
+  .pair-heading, dialog:not([data-panel="faces"]) :is(.speech, [data-compare]) { display: none }
+  .images { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); position: relative }
+  .comparing .images { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .comparing .images::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 1px;
+    background: linear-gradient(transparent, #ffdfaa54 35% 65%,transparent);
+    pointer-events: none;
+  }
   .stage {
     overflow: hidden;
     position: relative;
@@ -149,6 +183,25 @@
   .step { gap: 1.1rem; white-space: nowrap }
   .step button { border: 1px solid #ffdea550; border-radius: 50% }
   .step button:is(:hover,:focus-visible) { border-color: var(--gold) }
+  [data-panel="faces"]:not(.comparing):not(.bare) .caption {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto auto;
+    gap: clamp(1.2rem,2.8vw,3.5rem);
+  }
+  .speech { display: flex; flex-direction: column; gap: .35rem; padding-left: 1.75rem; border-left: 1px solid var(--hair) }
+  .speaker { display: flex; gap: .85em; align-items: center; color: var(--gold); font-size: .9rem; letter-spacing: .2em }
+  .speaker::after { content: ""; width: 4rem; height: 1px; background: linear-gradient(90deg,#ffdfaa87,transparent) }
+  [data-line-text] { margin-left: -.45em; line-height: 1.7; font-size: 1.04rem; letter-spacing: .055em; text-wrap: pretty }
+  [data-compare] { font-size: .95rem; color: var(--gold); gap: .45em }
+  @media (max-width: 900px) and (min-height: 521px), (orientation: portrait) {
+    [data-panel="faces"]:not(.comparing):not(.bare) .caption {
+      grid-template-columns: minmax(0,1fr) auto auto;
+      gap: .6rem 4vw;
+    }
+    .speech { grid-row: 1; grid-column: 1 / -1; padding: 0 0 .65rem; border: none; border-bottom: 1px solid var(--hair) }
+    [data-line-text] { font-size: .98rem; margin: 0; line-height: 1.65; letter-spacing: .04em }
+    [data-compare] { font-size: .88rem }
+  }
   @media (max-width: 760px), (max-height: 520px) {
     dialog { --inset: 3.6vw }
     .tools { font-size: .88rem; padding-block: calc(.32rem + env(safe-area-inset-top)) .32rem }
@@ -164,10 +217,38 @@
     [data-collection], .name svg { display: none }
     .step { gap: .2rem }
     .name { font-size: .94rem; letter-spacing: .02em }
+    [data-panel="faces"]:not(.comparing):not(.bare) .caption { column-gap: .4rem }
+    [data-compare] svg { display: none }
+  }
+  @media (orientation: portrait) and (min-height: 680px) {
+    dialog[open].comparing:not(.bare) { grid-template-rows: auto auto minmax(0,1fr) auto }
+    .comparing:not(.bare) .pair-heading {
+      display: grid;
+      justify-items: center;
+      gap: .55rem;
+      background: #100d1b;
+      color: #d2c3df;
+      letter-spacing: .1em;
+      font-size: .82rem;
+      padding-top: clamp(1.15rem,3dvh,2.4rem);
+    }
+    .pair-heading span:first-child { display: flex; align-items: center; gap: 1em; font-size: 1.2rem; color: var(--gold); letter-spacing: .18em }
+    .pair-heading span:first-child::before, .pair-heading span:first-child::after {
+      content: "";
+      width: 2.8rem;
+      height: 1px;
+      background: linear-gradient(90deg,transparent,#ffdfaa88);
+    }
+    .pair-heading span:first-child::after { transform: rotate(180deg) }
+    .comparing .stage { background: radial-gradient(ellipse 72% 55% at 50% 52%, #51405e, #21192e 62%, #100d1b) }
   }
   @media (orientation: landscape) and (max-height: 520px) {
     .tools { padding-block: env(safe-area-inset-top) 0 }
     .caption { padding-block: .15rem calc(.15rem + env(safe-area-inset-bottom)) }
     .step button { border-color: transparent }
+    [data-panel="faces"]:not(.comparing):not(.bare) .caption { gap: .65rem }
+    .speaker, .name svg, [data-compare] svg { display: none }
+    .speech { padding-left: .65rem }
+    [data-line-text] { font-size: .84rem; margin: 0; line-height: 1.5; letter-spacing: .02em }
   }
 </style>

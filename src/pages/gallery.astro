@@ -4,6 +4,7 @@ import CatalogueToggle from '../components/CatalogueToggle.astro';
 import GalleryProfile from '../components/GalleryProfile.astro';
 import GalleryViewer from '../components/GalleryViewer.astro';
 import { album, faces, loungeScenes } from '../data/gallery';
+import { faceLine } from '../data/face-lines';
 import '../styles/gallery.css';
 
 const collections = [
@@ -43,10 +44,21 @@ const collections = [
       {collections.map(c => (
         <section class="panel" id={c.id} tabindex="-1">
           <a href="#extra">←　返回客厅</a>
-          <h2>{c.title}</h2>
+          <div class="panel-heading">
+            <h2>{c.title}</h2>
+            {c.id === 'faces' && (
+              <button type="button" class="compare-entry" data-compare-list aria-haspopup="dialog" hidden>
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <rect x="2" y="4" width="8" height="16" rx="1"/><rect x="14" y="4" width="8" height="16" rx="1"/>
+                </svg>
+                表情对比
+              </button>
+            )}
+          </div>
           <div class="pictures">
             {c.items.map(item => (
-              <a href={item.src} data-photo={item.name} aria-haspopup="dialog">
+              <a href={item.src} data-photo={item.name} data-line={c.id === 'faces' ? faceLine(item.name) : undefined}
+                aria-haspopup="dialog">
                 <template>
                   <img src={'/thumbs' + item.src} alt={item.alt} loading="lazy" decoding="async" />
                 </template>
