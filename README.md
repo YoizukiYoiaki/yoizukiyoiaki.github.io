@@ -66,7 +66,7 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-as
 - 06.5.4 杂学目录见 src/components/Magazine.astro。默认以最新文章为「本期特写」，其余文章按日期倒序显示，只有一篇时省略「更多文章」。在文章头部可选填 `magazine: { column: 知识漫游, lead: 一句话导语, featured: true }`。三个字段均可省略。多篇标为主打时优先展示其中最新的一篇。单篇不编号。
 - 月光文章、短篇后记和标记为示例的副音轨以临时替代稿公开，页面注明非站长撰写。月光文章定稿时移除标题末尾的「（示例）」。画廊已开放客厅、人物档案、CG 和表情鉴赏。
 - `public/` 下的文件会随构建一起发布，即使没有页面引用。旧版客厅图存放在本机 `.local-assets/lounge/`，不随 Git 同步，请另行备份。私人资料、原始 CG 和未发表稿件留在仓库外。
-- 学术正文见 src/components/AcademicReader.astro 和 src/styles/reader.css。sections 包含 academic 的文章共用阅读界面。独立长公式可以横向滚动。
+- 学术正文见 src/components/AcademicReader.astro 和 src/styles/reader.css。书房与天文台的公式配色随阅读主题切换。行内公式轻微着色，独立公式区分运算符与关系符，长公式可以横向滚动。
 
 ## 学术区阅读菜单
 
@@ -131,7 +131,7 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-as
 sections: [academic]
 subjects: [physics]
 course:
-  uid: course-000001
+  uid: course-000002
   title: 高中物理讲义
   unit: 第一章　运动的描述
   order: 1
@@ -162,6 +162,21 @@ course:
 正文蓝色编号可悬停或用键盘聚焦预览，按 Esc 收起。点击跳到文末，使用 ↩ 返回。重复引用的回链按出现顺序编号，金色标记对应刚才的来处。关闭 JavaScript 后仍可往返。金色上标脚注单独编号。
 
 没有该标题的文章保持原样。标题、公式、代码、已有链接和脚注内的数字不参与文献匹配。书目中的链接及斜体保留。正文中只作示例的方括号数字可用行内代码。构建会拒绝缺失、重复、跳号或无人引用的书目项。可运行 `node --test scripts/references.test.mjs` 检查解析规则。
+
+## 书房正文折叠区
+
+在独立笔记或系列讲义的正文中直接写顶层 `<details>`，无需添加样式或文章字段。标题下方和结束标签前各留一行空白，便于解析段落与公式。
+
+```markdown
+<details>
+<summary>前置知识回顾</summary>
+
+匀速运动中，路程、速度大小与时间的关系为 $s = vt$。
+
+</details>
+```
+
+书房用星标和左侧细线标出折叠内容，文字通常为正文的 90%。正文小于或等于 16 px 时，两者字号相同。双区文章从天文台进入时保留普通折叠样式。旁注、宵明吐槽和杂志的延伸阅读仍使用各自的写法。
 
 ## 学术笔记中的注释
 
