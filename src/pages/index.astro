@@ -5,22 +5,51 @@ import { scenes } from '../data/scenes';
 import '../styles/home.css';
 
 const scene = scenes['coast.title'];
+// 竖屏夜空固定星位，构建时按亮度合成路径，切换面板时不重新绘制。
+let seed = 973672;
+const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const stars = Array.from({ length: 5 }, () => '');
+for (let i = 0; i < 630; i++) {
+  const x = (random() * 390).toFixed(1);
+  const y = (random() * 844).toFixed(1);
+  const level = Math.round(3 * random() ** 4 + random());
+  stars[level] += `M${x} ${y}h0`;
+}
 if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
 ---
 <Page home description="宵月宵明的个人网站。在海边的观测所读数学、物理与天文笔记，翻阅小说和杂学文章，或去客厅看看宵明的画廊。">
   <main class="coast">
+    <svg class="night" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+      {stars.map((d, i) => <path d={d} stroke="#d6edff" stroke-linecap="round"
+        stroke-width={.5 + .32 * i} opacity={.34 + .11 * i} />)}
+      <path fill="#d6edff" d="M311 76l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z" />
+    </svg>
+    <svg class="moon" viewBox="0 0 30 30" aria-hidden="true">
+      <path d="M13 1A14 14 0 1 0 29 20A15 15 0 0 1 13 1" fill="#eff4ff" />
+    </svg>
     <div class="panorama">
       <img src={scene.src} alt={scene.alt} fetchpriority="high" />
     </div>
     <section id="title" aria-labelledby="site-name">
-      <h1 id="site-name">宵月观测所</h1>
-      <div class="roman" lang="en">YOIZUKI OBSERVATORY</div>
-      <a id="start" href="/academic/" lang="en">
-        <svg aria-hidden="true" width="14" height="18" viewBox="0 0 14 18">
-          <path d="M2 2 12 9 2 16Z" stroke="currentColor" stroke-width="1.3" fill="none"/>
-        </svg>
-        START
-      </a>
+      <div class="wordmark">
+        <h1 id="site-name">宵月观测所</h1>
+        <div class="roman" lang="en">YOIZUKI OBSERVATORY</div>
+        <div class="seal" aria-hidden="true">✦</div>
+      </div>
+      <div class="opening">
+        <a id="start" href="#menu" lang="en">
+          <svg aria-hidden="true" width="14" height="18" viewBox="0 0 14 18">
+            <path d="M2 2 12 9 2 16Z" stroke="currentColor" stroke-width="1.3" fill="none"/>
+          </svg>
+          START
+        </a>
+        <a id="shortcut" href="#menu">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+            <path d="M1 2H6V7H1ZM10 2H15V7H10ZM1 10H6V15H1ZM10 10H15V15H10Z"/>
+          </svg>
+          四区菜单
+        </a>
+      </div>
     </section>
     <section id="welcome" hidden aria-label="欢迎对白">
       <div class="speaker">
@@ -30,19 +59,20 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
         </svg>
         宵月宵明
       </div>
-      <p id="line" tabindex="-1" data-lines={JSON.stringify(greetings)}></p>
+      <button id="line" aria-live="polite" aria-atomic="true" data-lines={JSON.stringify(greetings)}></button>
       <div class="actions">
-        <button id="skip">跳过 <span aria-hidden="true">»</span></button>
+        <button id="another">换一句 <span aria-hidden="true">↻</span></button>
         <button id="next">继续 <span aria-hidden="true">▷</span></button>
       </div>
     </section>
-    <section id="menu" hidden aria-label="板块选择">
+    <section id="menu" aria-label="板块选择">
       {sections.map((s,i) => <a class="choice" href={'/'+s.id+'/'}>
-        <span aria-hidden="true">0{i+1}</span>{s.name}
+        <span class="number" aria-hidden="true">0{i+1}</span>{s.name}
+        <span class="room">{s.room}</span>
       </a>)}
       <div class="aux">
         <a href="/about/">关于本站</a>
-        <button id="back">返回标题</button>
+        <a id="back" href="#title">返回标题</a>
       </div>
     </section>
   </main>
@@ -59,12 +89,23 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
   const title = document.querySelector<HTMLElement>('#title')!;
   const welcome = document.querySelector<HTMLElement>('#welcome')!;
   const menu = document.querySelector<HTMLElement>('#menu')!;
-  const line = document.querySelector<HTMLElement>('#line')!;
+  const line = document.querySelector<HTMLButtonElement>('#line')!;
   const lines: string[] = JSON.parse(line.dataset.lines!);
+  let remaining: string[] = [];
 
-  function show(panel: HTMLElement) {
+  // 每轮抽完再补齐，新一轮的第一句也避开上一句。
+  function greet() {
+    if (!remaining.length) remaining = [...lines];
+    const choices = remaining.filter(text => text !== line.textContent);
+    const next = choices[Math.floor(Math.random() * choices.length)] ?? remaining[0];
+    remaining.splice(remaining.indexOf(next), 1);
+    line.textContent = next;
+  }
+
+  function show(panel: HTMLElement, focus = true) {
+    document.body.dataset.view = panel.id;
     for (const item of [title, welcome, menu]) item.hidden = item !== panel;
-    panel.querySelector<HTMLElement>('a, [tabindex]')?.focus();
+    if (focus) panel.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
   }
 
   // 只保留标题或菜单作为返回位置，欢迎对白不占用浏览器历史记录。
@@ -75,23 +116,43 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
     show(panel);
   }
 
-  if (location.hash === '#menu') show(menu);
+  const initial = location.hash === '#menu' ? menu : title;
+  show(initial, initial === menu);
   window.addEventListener('hashchange', () => show(location.hash === '#menu' ? menu : title));
 
   const start = document.querySelector<HTMLAnchorElement>('#start')!;
-  start.addEventListener('click', event => {
-    event.preventDefault();
-    line.textContent = lines[Math.floor(Math.random() * lines.length)];
-    show(welcome);
-  });
-  for (const button of welcome.querySelectorAll('button')) {
+  for (const entry of document.querySelectorAll<HTMLAnchorElement>('#start, #shortcut, #back')) {
+    entry.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (entry === start) {
+        greet();
+        show(welcome);
+      } else {
+        selectHome(entry.id === 'back' ? title : menu);
+      }
+    });
+  }
+  document.querySelector('#another')!.addEventListener('click', greet);
+  for (const button of [line, document.querySelector('#next')!]) {
     button.addEventListener('click', () => selectHome(menu));
   }
-  line.addEventListener('keydown', event => {
-    if (!event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'Escape' && title.hidden) {
+      selectHome(title);
+      return;
+    }
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    // 切换后焦点会移到下一项，长按不能一路跳进书房。
+    if (event.repeat) {
       event.preventDefault();
-      selectHome(menu);
+      return;
+    }
+    if (event.target === document.body || event.target === start) {
+      event.preventDefault();
+      if (!title.hidden) start.click();
+      else if (!welcome.hidden) line.click();
     }
   });
-  document.querySelector('#back')!.addEventListener('click', () => selectHome(title));
 </script>
