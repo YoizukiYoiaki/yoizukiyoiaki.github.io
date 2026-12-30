@@ -1,0 +1,68 @@
+---
+interface Props { uid: string; title: string }
+const { uid, title } = Astro.props;
+---
+<div class="course-bookmark" data-course-key={uid} data-course-title={title} hidden>
+  <a></a>
+  <button type="button">清除进度</button>
+</div>
+<script>
+  import { progressKey, readProgress } from '../scripts/reading-progress';
+
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-course-key]')) {
+    const key = progressKey(panel.dataset.courseKey!);
+    const links = [...panel.parentElement!.querySelectorAll<HTMLAnchorElement>('.lessons [data-lesson]')];
+    // 只迁移确实属于这一套讲义的旧书签，避免同名系列串读。
+    const legacy = progressKey('course:' + panel.dataset.courseTitle);
+    const old = readProgress(legacy);
+    if (old && links.some(a => a.dataset.lesson === old.chapter)) {
+      try {
+        if (!readProgress(key)) localStorage.setItem(key, JSON.stringify(old));
+        localStorage.removeItem(legacy);
+      } catch { /* 本地存储不可用 */ }
+    }
+    const resume = panel.querySelector('a')!;
+    const clear = panel.querySelector('button')!;
+    function refresh() {
+      const saved = readProgress(key);
+      const index = links.findIndex(a => a.dataset.lesson === saved?.chapter);
+      const known = links.findIndex(a => a.dataset.lesson === saved?.knownLatest);
+      for (const [i, link] of links.entries()) {
+        if (index >= 0 && i === index) link.dataset.mark = '✦ ' + saved!.percent + '%';
+        else if (index >= 0 && known >= 0 && i > known) link.dataset.mark = '新';
+        else delete link.dataset.mark;
+      }
+      panel.hidden = index < 0;
+      if (!saved || index < 0) return;
+      const finished = saved.percent === 100;
+      const next = finished && links[index + 1];
+      const target = next || links[index];
+      const action = next ? (next.dataset.mark ? '阅读新讲' : '阅读下一讲')
+        : finished ? '已读至最新讲' : '继续阅读';
+      const number = target.querySelector('span')!.textContent;
+      resume.textContent = '✦ ' + action + ' · ' + number + (finished ? '' : ' · ' + saved.percent + '%');
+      resume.title = (finished && !next ? '回到讲末' : action) + ' · ' + target.textContent;
+      resume.href = target.href + (next ? '' : '#resume');
+    }
+    clear.onclick = () => {
+      if (!confirm('清除这套讲义在当前浏览器里的阅读进度？')) return;
+      try { localStorage.removeItem(key); } catch { return; }
+      panel.dispatchEvent(new Event('progress-clear'));
+      refresh();
+      panel.parentElement!.querySelector('summary')?.focus();
+    };
+    // 等书房和正文脚本为原始目录链接补上场景参数。
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', refresh);
+    panel.addEventListener('progress-change', refresh);
+  }
+</script>
+<style>
+  .course-bookmark:not([hidden]) {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 0 .5rem; border-bottom: 1px solid #c5dcff44;
+  }
+  a, button { display: inline-flex; align-items: center; min-height: 44px; text-shadow: inherit }
+  a { color: var(--gold); font-size: .95rem; text-decoration: none }
+  button { padding: 0; font: .8rem system-ui; color: #c1d7fa }
+</style>

@@ -1,17 +1,90 @@
-body:has(.reader) {
-  background: radial-gradient(ellipse 65rem 37rem at 30% 0%, #172c4a, transparent),
-              #0a1325;
-  color: #e6edf9;
-}
+body:has(.reader) { background: #091426 }
 .reader {
-  --gold: #ffdf9f;
-  --quiet: #b5c8e3;
-  --rule: #acc9f33b;
-  width: min(45rem, 89%);
-  margin: 0 auto;
-  padding: clamp(1rem, 4vh, 3rem) 0 4rem;
+  --page: #091426;
+  --column: 45rem;
+  --spread: calc(var(--column) + 18rem);
+  --measure: 89%;
+  --edge: max(6vw, (100% - var(--spread)) / 2);
+  --quiet: #cddbef;
+  /* 天文台的场景会覆盖 --gold，公式始终沿用阅读主题的强调色。 */
+  --theme-accent: #ffdfaa;
+  --gold: var(--theme-accent);
+  --math-ink: #cae9ff; --math-op: #8edaff;
+  --math-light: #4cafff; --math-shade: #9a8bff;
+  --review: #84ded9;
+  --paper: var(--page);
+  --glow: #203952;
+  --ink: #e6edf9;
+  --secondary: var(--quiet);
+  --accent: var(--gold);
+  --hairline: color-mix(in srgb, var(--accent) 28%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  --veil: color-mix(in srgb, var(--paper) 96%, transparent);
+  --rule: var(--hairline);
+  color: var(--ink);
+  color-scheme: dark;
+  background: var(--page);
+  min-height: 100dvh;
+  position: relative;
+  padding: 0 0 4rem;
 }
-.reader-tools, .reader footer, .reader .byline, .reader .imprint, .type-tools:not([hidden]) {
+.reader:not([data-dome]):is([data-theme="sea"], :not([data-theme])) { --page: #0d1830 }
+.reader[data-theme="dusk"] {
+  --page: #1b111b; --glow: #402633; --ink: #f2e6d9; --quiet: #e1c8b9; --theme-accent: #ffda9c;
+  --math-ink: #ffdee5; --math-op: #ffb6c8;
+  --math-light: #eb6e97; --math-shade: #c88ef7;
+  --review: #eabcf5;
+}
+.reader[data-theme="ink"] {
+  --page: #101011; --glow: #252529; --ink: #dedede; --quiet: #bfbfc5; --theme-accent: #ededf0;
+  --math-ink: #e1e1e6; --math-op: #c9cbd6;
+  --math-light: #a4a5ac; --math-shade: #9798a3;
+  --review: #ced3e2;
+}
+.reader[data-theme="pine"] {
+  --page: #101b18; --glow: #213b31; --ink: #dfe8dc; --quiet: #b8d2c2; --theme-accent: #b4e7c1;
+  --math-ink: #ddf3dc; --math-op: #92dfbe;
+  --math-light: #50c697; --math-shade: #8abb69;
+  --review: #cddd97;
+}
+.reader[data-width="narrow"] { --column: 37rem; --measure: 80% }
+.reader[data-width="wide"] { --column: 50rem; --measure: 93% }
+body:has(.reader .article-menu.ready) > header,
+.reader:has(.article-menu.ready) :is(.note-tools, .outline) { display: none }
+.reader:not([data-dome]) { padding-top: 1.5rem; overflow-x: clip }
+.reader:not([data-dome]):has(.article-menu.ready) { padding-top: 4.5rem }
+.reader:not([data-dome]) > :is(article, footer, .note-tools) {
+  width: min(var(--column), var(--measure));
+  margin-inline: auto;
+}
+/* 渐变跟随标题区实际高度，分隔线以下始终是主题底色。 */
+.reader:not([data-dome])[data-background="fade"] .note-heading {
+  position: relative;
+  isolation: isolate;
+}
+.reader:not([data-dome])[data-background="fade"] .note-heading::before {
+  content: "";
+  position: absolute;
+  inset: -4.5rem calc((100% - 100vw) / 2) 0;
+  background: var(--scene-image) center 40% / cover no-repeat;
+  opacity: .34;
+  mask-image: linear-gradient(#000b, black 24%, transparent 96%);
+  filter: blur(var(--room-blur));
+  pointer-events: none;
+  z-index: -1;
+}
+.reader:not([data-dome]) .note-heading { text-shadow: 0 1px 7px var(--paper) }
+.reader:not([data-dome]) .annotated .sidenote { overflow-wrap: anywhere }
+.reader:not([data-dome]) .immersive .course-index { margin: 1rem 0 0; border-top: 1px solid var(--rule) }
+.reader:not([data-dome]) .immersive .course-index summary { min-height: 44px }
+@media (min-width: 1280px) {
+  /* 为右侧设置面板留出预览空间，保持正文宽度和分行不变。 */
+  .reader:not([data-dome]):has(#reader-settings[open]) > article {
+    transform: translateX(clamp(50% - 47vw, 48vw - 23rem - 50% - var(--aside, 0rem), 0px));
+  }
+  .reader:not([data-dome]) > article:has(.annotated) { --aside: 18.25rem }
+}
+.reader-tools, .reader footer, .reader .byline, .reader .imprint {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -25,8 +98,6 @@ body:has(.reader) {
 .reader-tools { justify-content: space-between }
 .reader .return, .reader footer a { display: inline-flex; align-items: center; min-height: 44px }
 .reader a:is(:hover, :focus-visible) { color: var(--gold) }
-.type-tools button { min-width: 44px; min-height: 44px; padding: .3rem }
-.type-tools button:disabled { color: #96a8c2; cursor: default; text-shadow: none }
 .reader .note-heading {
   padding: clamp(1.6rem, 4vh, 3.2rem) 0 1.65rem;
   border-bottom: 1px solid var(--rule);
@@ -44,13 +115,14 @@ body:has(.reader) {
   margin: .45em 0 .38em;
   letter-spacing: .035em;
   text-wrap: balance;
-  color: #f6f9ff;
+  color: var(--ink);
 }
 .reader .byline { gap: .45rem 1rem }
 .reader time { font-variant-numeric: tabular-nums }
 .reader time:not(:last-child) { border-right: 1px solid var(--rule); padding-right: 1rem }
 .reader .outline { margin-bottom: 2rem; color: var(--quiet); font-size: 1rem }
 .reader .course-index { margin-bottom: 1rem; font-size: 1rem }
+.reader .finish-lesson { color: var(--gold); font-size: .95rem; padding: .75rem 0 }
 .reader .lesson-links { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); gap: .7rem; font-size: 1rem }
 .reader .lesson-links a { max-width: 100%; padding: .5rem 0; color: var(--gold); text-decoration: none }
 .reader .lesson-links a:last-child:not(:first-child) { margin-left: auto }
@@ -60,8 +132,9 @@ body:has(.reader) {
 .reader .outline .sub { margin-left: 1.3rem }
 .reader .outline a { text-decoration: none }
 .reader .prose {
-  font-size: calc(clamp(1.0625rem, 1rem + .25vw, 1.25rem) + var(--type-offset, 0rem));
-  line-height: 1.95;
+  font-size: var(--reader-size, clamp(1.0625rem, 1rem + .25vw, 1.25rem));
+  font-family: var(--reader-font, inherit);
+  line-height: var(--reader-leading, 1.95);
   letter-spacing: .025em;
   line-break: strict;
 }
@@ -71,7 +144,7 @@ body:has(.reader) {
   line-height: 1.55;
   margin: 2em 0 .8em;
   scroll-margin-top: 2rem;
-  color: #fff3dc;
+  color: var(--gold);
 }
 .prose h2 { font-size: 1.4em }
 .prose h3 { font-size: 1.16em }
@@ -88,7 +161,14 @@ body:has(.reader) {
 .prose :is(pre, table) { display: block; max-width: 100%; overflow-x: auto }
 .prose pre { background: #101e36; padding: 1em; font-size: .88em }
 .prose :is(th,td) { border-bottom: 1px solid var(--rule); padding: .45em .9em }
-.prose .katex { font-size: 1.09em; letter-spacing: normal; color: #f7f3e9 }
+.reader:not([data-dome]) .prose > p > strong:only-child { color: var(--gold) }
+
+/* 书房与天文台共用公式配色，行内公式只轻微着色。 */
+.prose .katex {
+  font-size: 1.09em;
+  letter-spacing: normal;
+  color: color-mix(in srgb, var(--math-op) 46%, var(--ink));
+}
 .prose .math-phrase { display: inline-flex; max-width: 100%; align-items: center; vertical-align: middle }
 .prose .math-phrase > .katex { min-width: 0 }
 .prose :not(.katex-display) > .katex {
@@ -100,14 +180,25 @@ body:has(.reader) {
 .prose :not(.katex-display) > .katex .katex-html {
   display: block;
   overflow-x: auto;
-  padding-block: .15em;
+  /* 为斜体留出字面外的空间，避免短公式也出现滚动条。 */
+  padding: .15em .16em;
+  margin-inline: -.16em;
 }
 .prose .katex-display {
   margin: 1.5em 0;
   padding: .9em .25em;
-  background: linear-gradient(90deg, transparent, #233b604f 25% 75%, transparent);
+  background:
+    radial-gradient(ellipse 41% 57% at 37% 50%, color-mix(in srgb, var(--math-light) 16%, transparent), transparent),
+    radial-gradient(ellipse 37% 57% at 63% 50%, color-mix(in srgb, var(--math-shade) 17%, transparent), transparent);
+  scrollbar-color: color-mix(in srgb, var(--math-op) 45%, transparent) transparent;
+  scrollbar-width: thin;
 }
-.prose .katex-display > .katex { min-width: max-content }
+.prose .katex-display > .katex { min-width: max-content; color: var(--math-ink) }
+.prose .katex-display .mop { color: var(--math-op) }
+.prose .katex-display :is(.mrel, .fbox, .amsrm) { color: var(--theme-accent) }
+/* 单独成行的证毕符号等不铺底色。KaTeX 在符号前插入一个高度占位。 */
+.prose .katex-display:has(.katex-base:only-child > .amsrm:nth-child(2):last-child) { background: none }
+
 .reader footer {
   gap: .25rem 1.5rem;
   margin-top: 3rem;
@@ -121,8 +212,117 @@ body:has(.reader) {
   .reader .note-heading { padding: 1.25rem 0; margin-bottom: 1.4rem }
   .reader .byline, .reader time, .reader .return, .reader footer { font-size: .82rem }
   .reader .byline, .reader footer { column-gap: .75rem }
-  .reader .prose { line-height: 1.9; letter-spacing: normal }
+  .reader .prose { line-height: var(--reader-leading, 1.9); letter-spacing: normal }
   .prose .katex { font-size: 1.04em }
+}
+
+/* 线性代数第一讲的两张对照表，窄屏仅在指定表头换行。 */
+.reader[data-post="post-000005"] .prose table {
+  width: fit-content;
+  margin: 1.6em auto;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  line-height: 1.55;
+  overflow-wrap: normal;
+}
+.reader[data-post="post-000005"] .prose :is(th,td) {
+  white-space: nowrap;
+  padding: .65em clamp(.52em, 1.35vw, 1em);
+}
+.reader[data-post="post-000005"] .prose th {
+  color: var(--gold);
+  font-weight: 500;
+  background-color: var(--tint);
+}
+.reader[data-post="post-000005"] .prose :is(th,td):first-child { text-align: left }
+@media (max-width: 600px) {
+  .reader[data-post="post-000005"] .prose table { font-size: .89em }
+  .reader[data-post="post-000005"] .prose :is(th,td) { padding: .65em .34em }
+}
+@media (max-width: 440px) {
+  .reader[data-post="post-000005"] .prose th:nth-child(2),
+  .reader[data-post="post-000005"] .prose th:nth-child(3):nth-last-child(3) {
+    box-sizing: content-box;
+    width: 3.02em;
+    min-width: 3.02em;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 365px) {
+  .reader[data-post="post-000005"] .prose table { font-size: .84em }
+  .reader[data-post="post-000005"] .prose th:nth-child(3):nth-last-child(3) {
+    width: 2.02em;
+    min-width: 2.02em;
+  }
+  .reader[data-post="post-000005"] .prose th:nth-last-child(-n+2) { font-family: "Times New Roman", serif }
+  .reader[data-post="post-000005"] .prose :is(th,td) { padding-inline: .2em }
+}
+
+/* 仅书房正文中的普通折叠块。目录、旁注、对白和杂志延伸阅读各有自己的开合样式。 */
+.reader:not([data-dome]) .prose > details:not(.annotation, .xiaoming, .mag-more) {
+  --indent: 1.65em;
+  --rail: .46em;
+  position: relative;
+  margin: 1.5em 0 1.7em;
+  padding-inline-start: var(--indent);
+  font-size: min(1em, max(.9em, 1rem));
+  color: color-mix(in srgb, var(--quiet) 91%, var(--page));
+  letter-spacing: .018em;
+  scroll-margin-top: 1.5rem;
+
+  &[open] {
+    padding-block-end: .35em;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--review) 6%, transparent), transparent 90%)
+      var(--rail) 0 / calc(100% - var(--rail)) 100% no-repeat;
+  }
+  &[open]::before {
+    content: "";
+    position: absolute;
+    inset: 2.17em auto 0 var(--rail);
+    width: 1px;
+    background: linear-gradient(var(--review), color-mix(in srgb, var(--review) 38%, transparent));
+    pointer-events: none;
+  }
+  & > summary {
+    position: relative;
+    display: block;
+    min-height: 44px;
+    margin-inline-start: calc(-1 * var(--indent));
+    padding: .6em var(--indent);
+    color: var(--review);
+    line-height: 1.55;
+    list-style: none;
+    text-wrap: pretty;
+  }
+  & > summary::-webkit-details-marker { display: none }
+  & > summary::before {
+    content: "";
+    position: absolute;
+    inset: .79em auto auto 0;
+    width: .93em;
+    height: 1.1em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 61% 33%, 69% 41%, 100% 50%, 69% 59%, 61% 67%, 50% 100%, 39% 67%, 31% 59%, 0 50%, 31% 41%, 39% 33%);
+  }
+  & > summary::after {
+    content: "";
+    position: absolute;
+    inset: 50% .45em auto auto;
+    width: .48em;
+    height: .48em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+  }
+  &[open] > summary::after { transform: translateY(-30%) rotate(225deg) }
+  & > summary:is(:hover, :focus-visible) { color: color-mix(in srgb, var(--review) 55%, white) }
+  & > summary:focus-visible { outline: 1px solid var(--review); outline-offset: .1em }
+  & > p { margin: .8em .4em .8em 0 }
+  & > p:first-of-type { margin-top: .3em }
+  & > p:last-child { margin-bottom: .35em }
+  & > .katex-display { margin-block: .8em; padding-block: .56em }
 }
 
 /* 段旁解释与可选对白 */
@@ -162,7 +362,7 @@ body:has(.reader) {
 @media (min-width: 78rem) {
   .prose .annotated {
     display: grid;
-    grid-template-columns: 100% clamp(12rem, calc(50vw - 27rem), 16rem);
+    grid-template-columns: 100% clamp(9rem, calc(50vw - var(--column) / 2 - 4rem), 16rem);
     gap: 2.25rem;
     align-items: start;
     margin-block: 1.15em;

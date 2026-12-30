@@ -1,5 +1,5 @@
 ---
-const { magazine = false } = Astro.props;
+const { article = false } = Astro.props;
 const groups = [
   {key: 'font', label: '字体', choices: [['song','宋体'], ['hei','黑体'], ['kai','楷体']]},
   {key: 'width', label: '正文宽度', choices: [['narrow','窄'], ['standard','标准'], ['wide','宽']]},
@@ -30,6 +30,14 @@ const groups = [
         </div>
       </div>
     ))}
+    {article && <div class="setting academic-only" role="group" aria-label="旁注">
+      <span>旁注</span>
+      <div class="choices" data-choice="notes">
+        <button value="auto">自动</button>
+        <button value="open">展开</button>
+        <button value="closed">折叠</button>
+      </div>
+    </div>}
     <h3>场景</h3>
     <div class="themes" role="group" aria-label="阅读主题">
       {[
@@ -43,8 +51,8 @@ const groups = [
         </button>
       ))}
     </div>
-    {magazine ? <div class="setting" role="group" aria-label="天文台背景">
-      <span>天文台</span>
+    {article ? <div class="setting" role="group" aria-labelledby="scene-label">
+      <span id="scene-label">天文台</span>
       <div class="choices" data-choice="scene">
         <button value="fade">渐变</button>
         <button value="full">淡景</button>
@@ -107,6 +115,7 @@ const groups = [
   dialog:focus { outline: none }
   button:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px }
   .setting { min-height: 3.25rem }
+  :global(.reader[data-dome]) .academic-only { display: none }
   .setting > span, .setting label { color: var(--secondary); font-size: .94rem; letter-spacing: .06em }
   .stepper, .choices { width: 68%; display: grid; align-items: center; grid-template-columns: repeat(3, 1fr) }
   .stepper { grid-template-columns: 44px 1fr 44px; text-align: center; font: 1rem Georgia, serif }
@@ -136,7 +145,7 @@ const groups = [
     dialog[open] { animation: appear .18s ease-out }
     @keyframes appear { from { opacity: 0; transform: translateY(.7rem) } }
   }
-  @media (max-height: 640px) { dialog { max-height: 85dvh } }
+  @media (max-height: 740px) { dialog { max-height: 94dvh } }
   @media (max-width: 760px) and (max-height: 680px) {
     .themes button { display: flex; align-items: center; justify-content: center; gap: .4rem; letter-spacing: 0 }
     .themes span { width: 1.1rem; height: 1.1rem; font-size: .7rem }

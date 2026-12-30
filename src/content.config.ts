@@ -29,6 +29,7 @@ const posts = defineCollection({
     painting: z.string().regex(/^\/[\w/-]+\.(webp|png|jpe?g|avif)$/).optional(),
     subjects: z.array(z.string()).default([]),
     course: z.object({
+      uid: z.string().regex(/^course-[0-9]+$/),
       title: z.string().trim().min(1),
       order: z.number().int().positive(),
       unit: z.string().trim().min(1).optional()

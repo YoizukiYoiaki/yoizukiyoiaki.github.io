@@ -8,6 +8,7 @@ import { sections } from '../data/site';
 import { subjectLabel } from '../data/subjects';
 import { collectCourses } from '../data/courses';
 import LessonList from './LessonList.astro';
+import CourseBookmark from './CourseBookmark.astro';
 
 interface Props { section: 'academic' | 'miscellany' }
 const { section } = Astro.props;
@@ -60,26 +61,27 @@ const singles = notes.filter(({ data }) => !data.course);
             <span role="status">共 {courses.size ? courses.size + ' 套 · ' : ''}{singles.length} 篇</span>
           </div>
           <ul aria-label="文章列表">
-            {[...courses].map(([name, group]) => (
-              <li data-course data-subjects={JSON.stringify([...group.subjects])}>
+            {[...courses].map(([uid, group]) => (
+              <li data-course={uid} data-subjects={JSON.stringify([...group.subjects])}>
                 <details>
                   <summary class="note">
                     <div>
                       <span class="series-label">系列讲义 · 共 {group.lessons.length} 讲</span>
-                      <h2>{name}</h2>
+                      <h2>{group.title}</h2>
                       <div class="meta">{[...group.subjects].map(id => <span>{subjectLabel(id)}</span>)}</div>
                     </div>
                     <span class="arrow" aria-hidden="true"></span>
                   </summary>
                   <LessonList lessons={group.lessons} />
                 </details>
+                <CourseBookmark uid={uid} title={group.title} />
               </li>
             ))}
             {singles.map(({data}) => {
               const date = data.date.toISOString().slice(0,10);
               return (
                 <li data-subjects={JSON.stringify(data.subjects)}>
-                  <a class="note" href={'/posts/'+data.slug+'/'}>
+                  <a class="note" data-post={data.uid} href={'/posts/'+data.slug+'/'}>
                     <div>
                       <time datetime={date}>{date}</time>
                       <h2>{data.title.replace(/（示例）$/, '（临时替代稿）')}</h2>
@@ -104,6 +106,7 @@ const singles = notes.filter(({ data }) => !data.course);
 </Page>
 
 <script>
+  import { setupStudyReturn } from '../scripts/study-return';
   // 正文接收本次场景标识，不依赖来源页、Cookie 或跨标签共享存储。
   const { param, scene } = document.querySelector<HTMLElement>('.study')!.dataset;
   for (const link of document.querySelectorAll<HTMLAnchorElement>('#catalogue a[href^="/posts/"], header a[aria-current="page"]')) {
@@ -121,7 +124,8 @@ const singles = notes.filter(({ data }) => !data.course);
       item, subjects: JSON.parse(item.dataset.subjects!) as string[]
     }));
     const count = document.querySelector('.index-bar [role="status"]')!;
-    const list = document.querySelector('.catalogue ul')!;
+    const list = document.querySelector<HTMLElement>('.catalogue ul')!;
+    setupStudyReturn(list);
 
     function filter() {
       const selected = buttons.find(b => '#subject=' + encodeURIComponent(b.dataset.subject!) === location.hash) ?? buttons[0];
@@ -280,6 +284,11 @@ const singles = notes.filter(({ data }) => !data.course);
   details[open] .arrow::before { content: "−" }
   .series-label { font: .84rem/1.5 system-ui; color: var(--gold); letter-spacing: .12em }
   .note:is(:hover,:focus-visible) { background: linear-gradient(90deg, transparent, #99caff20, transparent) }
+  .catalogue :global(a.last-read), [data-course]:has(:global(a.last-read)) > details:not([open]) summary {
+    background: linear-gradient(90deg, #ffdf9f1c, transparent);
+    box-shadow: inset 2px 0 #ffdf9f99;
+    color: var(--gold);
+  }
   time { display: block; margin: 0; font: .88rem Georgia, serif; letter-spacing: .14em; color: var(--gold) }
   h2 { font-size: clamp(1.18rem, 1.55vw, 1.75rem); font-weight: normal; margin: .35em 0; line-height: 1.55 }
   .meta { gap: .4em 1em }
