@@ -9,6 +9,7 @@ export async function getStaticPaths() {
   const cards = new Map<string, Card>();
   cards.set('', { scene: 'home', title: '宵月观测所' });
   cards.set('about', { scene: 'about', title: '关于本站' });
+  cards.set('about/timeline', { scene: 'about', title: '观测所日志', subtitle: '宵月观测所 · 更新与刊登记录' });
   for (const {id, name} of sections) cards.set(id, { scene: id, title: name });
   cards.set('gallery/pixel', { scene: 'pixel', title: '宵明的像素相簿', subtitle: '宵明画廊' });
   for (const {data} of await getCollection('posts')) {

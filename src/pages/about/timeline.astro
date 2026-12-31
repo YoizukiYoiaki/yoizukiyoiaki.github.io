@@ -1,0 +1,251 @@
+---
+import Page from '../../layouts/Page.astro';
+import { openedOn, timelineMonths } from '../../data/timeline';
+
+const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
+const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' });
+const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long', timeZone: 'UTC' });
+---
+<Page title="观测所日志" description="从宵月观测所开放的第一天起，沿着时间线翻阅重要事件、网站更新、作品刊登与馆藏记录。">
+  <main class="timeline">
+    <div class="dawn">
+      <img src="/coast-dawn.webp" alt="" width="1670" height="941" fetchpriority="high" />
+      <div class="title">
+        <h1>观测所日志</h1>
+        <span lang="en">OBSERVATORY LOG</span>
+      </div>
+      <div class="since">
+        <p>宵月观测所于 <time id="opening" datetime={openedOn}>{start}</time> 开放</p>
+        <p id="uptime" hidden>已运行 <span></span> 天</p>
+      </div>
+      <a href="#records" class="down" aria-label="跳至日志正文">
+        <svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true">
+          <path d="M2 3 12 10 22 3" fill="none" stroke="currentColor"/>
+        </svg>
+      </a>
+    </div>
+
+    <div id="records">
+      {Array.from(timelineMonths(), ([month, days]) => (
+        <section class="month" aria-labelledby={'month-' + month}>
+          <h2 id={'month-' + month}>
+            <span class="year">{month.slice(0, 4)}</span>
+            <span class="rule" aria-hidden="true">✦</span>
+            <span class="english" lang="en" aria-hidden="true">{monthName.format(new Date(month))}</span>
+            <span>{Number(month.slice(5))} 月</span>
+          </h2>
+          <ol>
+            {days.map(([date, entries]) => (
+              <li class="day" id={'day-' + date}>
+                <h3>
+                  <time datetime={date}>
+                    {date.slice(8)}<span>{weekday.format(new Date(date))}</span>
+                  </time>
+                </h3>
+                <ul>
+                  {entries.map(({ kind, context, title, href, note, opening }) => (
+                    <li class:list={['entry', { opening }]} data-kind={kind}>
+                      <span class="point" aria-hidden="true">
+                        {opening ? (
+                          <svg width="23" height="23" viewBox="0 0 26 26" fill="currentColor">
+                            <path d="M16 2A11 11 0 1 0 24 16A10 10 0 0 1 16 2Z"/>
+                            <path d="m19 4 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+                          </svg>
+                        ) : kind === '网站更新' ? <span class="dot"></span> : (
+                          <svg width="16" height="20" viewBox="-8 -10 16 20" fill="currentColor">
+                            <path d="M0-10C.7-2.5 1.6-1 8 0 1.6 1 .7 2.5 0 10-.7 2.5-1.6 1-8 0-1.6-1-.7-2.5 0-10Z"/>
+                          </svg>
+                        )}
+                      </span>
+                      <p class="context"><span>{kind}</span><span>{context}</span></p>
+                      <p class="subject">
+                        {href ? (
+                          <a href={href}>{title}<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M3 13 13 3M3.5 3H13v9.5" fill="none" stroke="currentColor" stroke-width="1.25"/>
+                          </svg></a>
+                        ) : title}
+                      </p>
+                      {note && <p class="note">{note}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+    <footer><a href="/about/#log">←　返回「关于本站」</a></footer>
+  </main>
+</Page>
+
+<script>
+  // 按北京时间跨过的日历日计数，静态站无需每天重新构建。
+  const opening = document.querySelector<HTMLTimeElement>('#opening')!;
+  const start = Date.parse(opening.dateTime + 'T00:00:00+08:00');
+  const uptime = document.querySelector<HTMLElement>('#uptime')!;
+  const day = 86_400_000;
+  let timer: number;
+  function updateDays() {
+    clearTimeout(timer);
+    const elapsed = Date.now() - start;
+    uptime.hidden = elapsed < 0;
+    uptime.querySelector('span')!.textContent = String(Math.floor(elapsed / day));
+    timer = window.setTimeout(updateDays, day - elapsed % day);
+  }
+  updateDays();
+  window.addEventListener('pageshow', updateDays);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateDays();
+  });
+</script>
+
+<style>
+  :global(html:has(.timeline)) { color-scheme: dark; scrollbar-color: #545777 #090f23 }
+  :global(body:has(.timeline) header) {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    padding: 1.1rem 5vw;
+    background: linear-gradient(#03081a99, transparent);
+    border: 0;
+    text-shadow: 0 1px 5px #02071c;
+  }
+  .timeline {
+    --night: #090f23;
+    --gold: #f5dab1;
+    --muted: #b6c4e4;
+    background: var(--night);
+    color: #f6f3ff;
+  }
+  h1, h2, h3, p, ol, ul { margin: 0; padding: 0; font-weight: normal }
+  ul, ol { list-style: none }
+  time { display: inline; margin: 0; color: inherit; font: inherit; letter-spacing: inherit }
+  a:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px }
+  .dawn {
+    position: relative;
+    height: clamp(27rem, 35vw, 37rem);
+    text-align: center;
+    isolation: isolate;
+    text-shadow: 0 2px 12px #030721;
+    background: linear-gradient(#060e2d, #162a62 60%, var(--night));
+  }
+  .dawn img, .dawn::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    object-fit: cover;
+    object-position: 50% 4%;
+  }
+  .dawn::after {
+    content: "";
+    height: calc(100% + 1px);
+    background: linear-gradient(#03081a33, transparent 46%, #090f2338 60%, #090f23e0 85%, var(--night) 99%);
+  }
+  .title { position: absolute; inset: clamp(4.7rem, 6.4vw, 7rem) 0 auto }
+  h1 { font-size: clamp(2rem, 3.35vw, 3.75rem); letter-spacing: .27em; text-indent: .27em }
+  .title span, .rule { display: flex; justify-content: center; align-items: center; gap: 1.15rem }
+  .title span, .english { font: .82rem/1.6 Georgia, serif; color: var(--gold); letter-spacing: .27em; text-transform: uppercase }
+  .title span { margin-top: .45rem }
+  .title span::before, .title span::after, .rule::before, .rule::after {
+    content: "";
+    height: 1px;
+    width: 4rem;
+    background: linear-gradient(90deg, transparent, currentColor);
+    opacity: .65;
+  }
+  .title span::after, .rule::after { transform: scaleX(-1) }
+  .since { position: absolute; inset: auto 0 2.75rem; font-size: 1rem; letter-spacing: .11em }
+  .since time { font-family: Georgia, "Songti SC", SimSun, serif; letter-spacing: .05em }
+  #uptime { font-size: .9rem; color: var(--gold); letter-spacing: .16em }
+  #uptime span { font: 1.55rem Georgia, serif; letter-spacing: .05em; margin-inline: .12em }
+  .down { display: grid; place-items: center; position: absolute; inset: auto 0 0; margin: auto; width: 3rem; height: 2.75rem; color: var(--gold) }
+  #records {
+    --date-width: 5.25rem;
+    --gutter: clamp(1.75rem, 3vw, 3rem);
+    width: min(51rem, 86vw);
+    margin: auto;
+    padding-top: 2rem;
+  }
+  .month + .month { margin-top: 4rem }
+  h2 { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 2.15rem; color: var(--gold); font-size: 1.16rem; letter-spacing: .12em; white-space: nowrap }
+  .year { width: var(--date-width); text-align: center; font: 2rem/1.45 Georgia, serif; letter-spacing: .08em }
+  .rule { flex: 1; font-size: .75rem }
+  .rule::before, .rule::after { flex: 1; width: auto; opacity: .32 }
+  .day { display: grid; grid-template-columns: var(--date-width) minmax(0, 1fr); gap: var(--gutter); scroll-margin-top: 2rem }
+  h3 { text-align: center; color: #f0ebfa; font: 2.1rem/1 Georgia, serif; letter-spacing: .05em }
+  h3 span { display: block; margin-top: .55rem; font: .83rem/1.5 "Songti SC", SimSun, serif; color: var(--muted); letter-spacing: .23em }
+  .entry { position: relative; padding: 0 0 1.85rem var(--gutter) }
+  .day:not(:last-child) .entry:last-child { padding-bottom: 3.6rem }
+  .entry::before {
+    content: "";
+    position: absolute;
+    inset: .82rem auto -.82rem 0;
+    width: 1px;
+    background: linear-gradient(#f5dab155, #f5dab12b 60%, #f5dab155);
+  }
+  .day:last-child .entry:last-child::before { display: none }
+  .point {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    width: 2rem;
+    height: 2rem;
+    top: -.18rem;
+    left: calc(.5px - 1rem);
+    color: var(--gold);
+    background: var(--night);
+  }
+  .point svg, .dot { filter: drop-shadow(0 0 5px #ffd69466) }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+  .context { display: flex; align-items: center; color: var(--muted); font-size: .88rem; line-height: 1.64rem; letter-spacing: .1em }
+  .context span:first-child { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--gold) }
+  .context span:first-child::after { content: ""; width: 1.8rem; height: 1px; background: #f5dab159; margin: 0 .9rem }
+  .context span:last-child { text-wrap: balance }
+  .subject { margin-top: .3rem; font: clamp(1.15rem, 1.65vw, 1.4rem)/1.65 Georgia, "Songti SC", SimSun, serif; letter-spacing: .04em; text-wrap: pretty }
+  .subject a { padding-block: .45rem }
+  [data-kind="作品刊登"] .subject { text-indent: -.52em }
+  .subject svg { color: var(--gold); margin-left: .4em; width: .65em; height: .65em; vertical-align: .08em }
+  .note { max-width: 37em; line-height: 1.95; font-size: 1rem; margin-top: .45rem; letter-spacing: .04em; color: #cbd5ed; text-wrap: pretty }
+  .opening .subject { color: var(--gold); letter-spacing: .12em }
+  footer { padding: 2.5rem 0 4rem; text-align: center; color: #d7dbef; letter-spacing: .12em; font-size: .95rem }
+  footer a { display: inline-block; padding: .65rem }
+  @media (max-width: 1250px) {
+    .dawn img { inset: auto 0 0; height: min(98%, calc(17rem + 11.5vw)); mask-image: linear-gradient(transparent, black 22%) }
+  }
+  @media (max-width: 760px) {
+    :global(body:has(.timeline) header) { padding: .85rem .25rem; gap: .3rem }
+    :global(body:has(.timeline) header > a) { display: none }
+    :global(body:has(.timeline) nav) { gap: 3vw; font-size: clamp(.72rem,3.2vw,.9rem) }
+    .dawn { height: clamp(24rem, 82vw, 28rem) }
+    .dawn img { height: 72%; object-position: 46% 25% }
+    .title { top: 4.65rem }
+    .title span { gap: .7rem; font-size: .68rem; letter-spacing: .21em }
+    .title span::before, .title span::after { width: 2rem }
+    .since { font-size: .89rem; letter-spacing: .065em }
+    #records { --date-width: 2.65rem; --gutter: 1.35rem; width: min(92%, 35rem); padding: 1.2rem 0 0 }
+    h2 { gap: .85rem; font-size: 1rem; margin-bottom: 1.8rem }
+    .english { font-size: .7rem; letter-spacing: .17em }
+    .year { width: auto; font-size: 1.55rem }
+    .rule { gap: .5rem }
+    h3 { font-size: 1.75rem }
+    h3 span { font-size: .75rem; letter-spacing: .09em }
+    .context { font-size: .78rem; letter-spacing: .035em }
+    .context span:first-child::after { width: 1rem; margin: 0 .55rem }
+    .subject { font-size: 1.11rem; letter-spacing: .035em; text-wrap: balance }
+    .note { font-size: .94rem }
+    .day:not(:last-child) .entry:last-child { padding-bottom: 2.7rem }
+    footer { padding-block: 1rem 2.75rem }
+  }
+  @media (max-width: 370px) {
+    #records { --date-width: 2.15rem; --gutter: 1.12rem }
+    h2 { gap: .65rem }
+    .english { letter-spacing: .12em }
+    .context { font-size: .75rem; letter-spacing: 0 }
+    .context span:first-child::after { width: .75rem; margin: 0 .36rem }
+    .subject { font-size: 1.04rem; letter-spacing: .015em }
+    .since { letter-spacing: .02em }
+  }
+</style>

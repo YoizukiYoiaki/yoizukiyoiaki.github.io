@@ -52,6 +52,11 @@ const tools = [
         <h2 id="essay-title">建站随笔</h2>
         <p>暂留白</p>
       </section>
+      <a class="log-link" id="log" href="/about/timeline/">
+        <span class="log-title"><span aria-hidden="true">✧</span>观测所日志<span aria-hidden="true">→</span></span>
+        <span lang="en">OBSERVATORY LOG</span>
+        <span>自开站以来的更新与刊登记录</span>
+      </a>
       <div class="divider" aria-hidden="true">✦</div>
       <section class="notes" id="contact" aria-labelledby="contact-title">
         <h2 id="contact-title">联系方式</h2>
@@ -206,6 +211,21 @@ const tools = [
   .essay, footer { text-align: center }
   .essay h2, .notes h2, #credits h2 { letter-spacing: .2em; font-size: 1.5rem }
   .essay p { margin-top: 1rem; color: #b6bed9; font-size: .95rem; letter-spacing: .16em }
+  .log-link {
+    display: grid;
+    justify-items: center;
+    width: fit-content;
+    margin: 2.5rem auto 0;
+    padding: .65rem .5rem;
+    scroll-margin-top: 36svh;
+    font-size: .9rem;
+    letter-spacing: .1em;
+    color: #c3cce7;
+  }
+  .log-title { display: flex; align-items: center; gap: 1rem; font-size: 1.16rem; letter-spacing: .18em; color: var(--gold) }
+  .log-title span { font-size: 1rem; letter-spacing: 0 }
+  .log-link [lang="en"] { color: var(--gold); font: .68rem/1.7 Georgia, serif; letter-spacing: .24em; margin: .1rem 0 .65rem }
+  .log-link:focus-visible { outline: 1px solid var(--gold); outline-offset: .25rem }
   .notes + .notes { margin-top: clamp(2.8rem, 6vw, 4.5rem) }
   .notes h2 { line-height: 1.5 }
   .notes a { color: var(--gold); text-decoration: underline; text-underline-offset: .3em }
