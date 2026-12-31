@@ -3,6 +3,8 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { literaryGenres, sections } from './data/site';
 const description = z.string().trim().min(1).optional();
+// 北京时间的首次正式刊登日。保留日历字符串，避免被读者所在的时区改变。
+const publishedOn = z.iso.date().optional();
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/index.md', base: './src/content/posts' }),
@@ -14,6 +16,7 @@ const posts = defineCollection({
     title: z.string().min(1),
     titleBreak: z.number().int().positive().optional(),
     date: z.coerce.date(),
+    publishedOn,
     sections: z.array(z.enum(sections.map(s => s.id))).min(1),
     magazine: z.object({
       defaultReader: z.boolean().optional(),
@@ -43,7 +46,7 @@ const posts = defineCollection({
 });
 const afterwords = defineCollection({
   loader: glob({ pattern: '**/afterword.md', base: './src/content/posts' }),
-  schema: z.object({ description, sample: z.boolean().default(false), colophon: z.string().optional() })
+  schema: z.object({ description, publishedOn, sample: z.boolean().default(false), colophon: z.string().optional() })
 });
 
 const seriesUid = z.string().regex(/^series-[0-9]+$/);
@@ -67,6 +70,7 @@ const chapters = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/chapters' }),
   schema: z.object({
     seriesUid,
+    publishedOn,
     description,
     slug,
     order: z.number().int(),

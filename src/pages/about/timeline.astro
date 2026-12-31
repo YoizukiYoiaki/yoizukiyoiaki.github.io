@@ -1,7 +1,14 @@
 ---
+import { getCollection } from 'astro:content';
 import Page from '../../layouts/Page.astro';
-import { openedOn, timelineMonths } from '../../data/timeline';
+import { getAfterwords } from '../../data/afterwords';
+import { getSeries } from '../../data/series';
+import { collectTimeline, openedOn, timelineMonths } from '../../data/timeline';
 
+const [posts, series, afterwords] = await Promise.all([getCollection('posts'), getSeries(), getAfterwords()]);
+const records = collectTimeline({ posts, series, afterwords });
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format();
+const months = timelineMonths(records, today);
 const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
 const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' });
 const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long', timeZone: 'UTC' });
@@ -26,7 +33,7 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
     </div>
 
     <div id="records">
-      {Array.from(timelineMonths(), ([month, days]) => (
+      {Array.from(months, ([month, days]) => (
         <section class="month" aria-labelledby={'month-' + month}>
           <h2 id={'month-' + month}>
             <span class="year">{month.slice(0, 4)}</span>
@@ -43,7 +50,7 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
                   </time>
                 </h3>
                 <ul>
-                  {entries.map(({ kind, context, title, href, note, opening }) => (
+                  {entries.map(({ kind, context, title, href, note, links, opening }) => (
                     <li class:list={['entry', { opening }]} data-kind={kind}>
                       <span class="point" aria-hidden="true">
                         {opening ? (
@@ -65,6 +72,15 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
                           </svg></a>
                         ) : title}
                       </p>
+                      {links && (
+                        <ul class="related">
+                          {links.map(link => (
+                            <li><a href={link.href} aria-label={title + ' · ' + link.title}>{link.title}
+                              <span aria-hidden="true">↗</span>
+                            </a></li>
+                          ))}
+                        </ul>
+                      )}
                       {note && <p class="note">{note}</p>}
                     </li>
                   ))}
@@ -208,6 +224,10 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
   .subject a { padding-block: .45rem }
   [data-kind="作品刊登"] .subject { text-indent: -.52em }
   .subject svg { color: var(--gold); margin-left: .4em; width: .65em; height: .65em; vertical-align: .08em }
+  .related { display: flex; flex-wrap: wrap; column-gap: 1.55rem; margin: .15rem 0 -.45rem }
+  .related a { display: inline-block; padding: .45rem 0; font-size: .95rem; line-height: 1.8; letter-spacing: .08em; color: #cbd5ed; overflow-wrap: anywhere }
+  .related a:is(:hover, :focus-visible), .related span { color: var(--gold) }
+  .related span { margin-left: .4em; font-size: .85em }
   .note { max-width: 37em; line-height: 1.95; font-size: 1rem; margin-top: .45rem; letter-spacing: .04em; color: #cbd5ed; text-wrap: pretty }
   .opening .subject { color: var(--gold); letter-spacing: .12em }
   footer { padding: 2.5rem 0 4rem; text-align: center; color: #d7dbef; letter-spacing: .12em; font-size: .95rem }

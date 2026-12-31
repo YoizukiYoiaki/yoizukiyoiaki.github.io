@@ -3,6 +3,7 @@ uid: post-000003
 slug: sophistry
 title: 诡辩哲学的数学原理
 date: 2026-12-27
+publishedOn: "2026-12-28"
 sections: [miscellany]
 author: 宵月宵明
 tags: [数学, 哲学, AI创作]

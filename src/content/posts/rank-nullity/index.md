@@ -6,6 +6,7 @@ titleBreak: 12
 description: 「取核的一组基，并将其扩充为整个定义域的一组基。」笔者想多花些篇幅讨论的问题是，我们究竟应该如何想到写下这第一句话？
 author: 宵月宵明
 date: 2026-12-30
+publishedOn: "2026-12-30"
 sections: [academic]
 subjects: [mathematics]
 course:

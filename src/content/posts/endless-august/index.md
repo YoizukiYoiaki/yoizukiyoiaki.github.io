@@ -7,6 +7,7 @@ showDescription: true
 titleBreak: 6
 author: 宵月宵明
 date: 2026-08-16
+publishedOn: "2026-12-28"
 sections: [literature]
 genre: 随笔
 status: 独立作品

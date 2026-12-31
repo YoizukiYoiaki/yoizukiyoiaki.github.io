@@ -12,6 +12,7 @@ showDescription: true
 titleBreak: 7
 author: 宵月宵明
 date: 2026-11-24
+publishedOn: "2026-12-26"
 sections: [literature]
 genre: 小说
 form: 短篇小说
