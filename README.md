@@ -65,6 +65,7 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-as
 - npm.cmd run check 检查类型，npm.cmd run build 生成 dist，npm.cmd run preview 预览构建结果。
 - 首页使用 `public/coast.webp`，场景路径与图片说明见 `src/data/scenes.ts` 的 `coast.title`。标题、欢迎对白和四区菜单共用同一幅 16∶9 海岸图。竖屏单独绘制星空和新月，替换原图时请一并检查手机、平板的裁切和人物位置。首页布局与交互见 `src/pages/index.astro`，样式见 `src/styles/home.css`。
 - 欢迎语、四区名称与对应房间在 `src/data/site.ts` 维护。点击 START 抽取欢迎语，「换一句」每轮不重复，点击对白或「继续」进入菜单。桌面标题页保留顶部导航，竖屏可点「四区菜单」跳过开场。各区返回 `/#menu` 直接显示菜单，按 Esc 可回到标题。禁用脚本时 START 直接进入菜单。
+- 11.5 海岸动效见 `src/scripts/coast-motion.ts` 和 `src/styles/coast-motion.css`。原图和光效共用 `.coast-art`，以 1671 × 941 为坐标系。更换构图时要核对星位、流星路径、灯光和倒影区域。竖屏另有 390 × 844 的补景星空，月晕跟随补景新月。倒影仅在视野内绘制，页面转入后台或系统开启「减少动态效果」时停用环境动效。禁用脚本时保留原画。
 - 复制 src/content/posts/moonlight 文件夹即可试写。更改 uid、slug 和标题，插图与 index.md 放在一起。uid 和 slug 必须唯一，改标题时保留两者。用 sections 控制收录目录。
 - 学术目录见 src/pages/academic.astro。文章的 sections 包含 academic 即可收录。subjects 可填 [mathematics, physics, astronomy] 中的一项或多项，也可使用其他学科名。未填学科的文章仍在「全部」里。tags 用于显示关键词。按日期倒序排列，跨学科笔记共用一条正文链接。
 - 从首页进入学术区时，按 src/data/scenes.ts 的 studyScenes 等概率抽取一张图，允许连续重复。可直接打开 /academic/?study=reading 预览窗边读书，另有 empty（无人）、writing（回眸）、sleeping（熟睡）。直接打开 /academic/ 默认显示回眸。

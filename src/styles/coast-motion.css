@@ -1,0 +1,115 @@
+/* 原图上方、导航和对白下方。只给局部光源做透明度和位移动画。 */
+.coast-light { position: absolute; inset: 0; pointer-events: none }
+.coast:not(.lit) :is(.coast-light, .twinkle) { display: none }
+.coast-light span, .night .twinkle {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.coast :is(.twinkle, .lamplight, .moonlight, .distant-wave) {
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.twinkle {
+  min-width: 8px;
+  background: radial-gradient(closest-side, #fff, #bedaffad 15%, #83aeff50 37%, transparent);
+  animation-name: twinkle;
+}
+.twinkle:nth-child(3n)::before, .twinkle:nth-child(3n)::after {
+  content: "";
+  position: absolute;
+  inset: 50% 10% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f6fbffda, transparent);
+  transform: translateY(-50%);
+}
+.twinkle:nth-child(3n)::after { transform: translateY(-50%) rotate(90deg) }
+@keyframes twinkle {
+  0%, 25%, 65%, 100% { opacity: 0; transform: scale(.48) }
+  42% { opacity: .92; transform: scale(1) }
+  52% { opacity: .32; transform: scale(.65) }
+  85% { opacity: .27; transform: scale(.72) }
+}
+
+.lamplight {
+  background: radial-gradient(closest-side, #fff9c7c9 2%, #ffcd78a8 15%, #ffa45052 38%, #ff932600);
+  animation-name: lamplight;
+}
+@keyframes lamplight {
+  0%, 100% { opacity: .26; transform: scale(.88) }
+  33% { opacity: .68; transform: scale(1.09) }
+  54% { opacity: .41; transform: scale(.97) }
+  71% { opacity: .53; transform: scale(1) }
+}
+.moonlight, .lit .moon::before {
+  background: radial-gradient(closest-side, #e0ecff70 8%, #c0daff65 16%, #8cb6ff4d 31%, #94baff18 65%, transparent);
+  animation: moonlight 13s ease-in-out infinite;
+}
+.lit .moon::before { content: ""; position: absolute; inset: -235% }
+@keyframes moonlight {
+  0%, 100% { opacity: .23; transform: scale(.84) }
+  50% { opacity: .68; transform: scale(1.08) }
+}
+
+.sea-light {
+  position: absolute;
+  left: calc(123 / 1671 * 100%);
+  top: calc(634 / 941 * 100%);
+  width: calc(160 / 1671 * 100%);
+  height: calc(192 / 941 * 100%);
+}
+.coast .distant-wave {
+  height: max(1px, .24%);
+  aspect-ratio: auto;
+  background: linear-gradient(90deg, transparent, #93b4ff88 28%, transparent 38%, #cbdfff 59%, transparent);
+  animation-name: distant-wave;
+}
+@keyframes distant-wave {
+  0%, 100% { opacity: 0; transform: translate(-28%, 0) scaleX(.5) }
+  47% { opacity: .35; transform: translate(0, 80%) scaleX(1) }
+  82% { opacity: .08; transform: translate(8%, 60%) scaleX(.73) }
+}
+
+/* 外层指定轨迹，内层的右端是流星头部，尾迹随燃烧拉长再消散。 */
+.meteor { transform-origin: 0 50%; height: clamp(1px, .09vw, 2px) }
+.meteor > span {
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #80a1ff33 24%, #b0d5ffd9 82%, #fff);
+  transform-origin: right;
+  animation: meteor linear both;
+}
+.meteor > span::before, .meteor > span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+.meteor > span::before {
+  inset-inline: 22% -8%;
+  height: 950%;
+  background: radial-gradient(ellipse closest-side at 72% 50%, #83acff80, transparent);
+}
+.meteor > span::after {
+  right: -4%;
+  width: 8%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, white 9%, #bde4ffd9 21%, #87baff55 50%, transparent);
+}
+@keyframes meteor {
+  0% { opacity: 0; transform: translateX(-100%) scaleX(.06) }
+  22% { opacity: .85; transform: translateX(-76%) scaleX(.28) }
+  46% { opacity: 1; transform: translateX(-50%) scaleX(.53) }
+  68% { opacity: .72; transform: translateX(-28%) scaleX(.56) }
+  100% { opacity: 0; transform: translateX(0) scaleX(.3) }
+}
+
+@media (max-aspect-ratio: 11/10) {
+  /* 竖屏的月亮画在补景中，原图左侧海面被裁去。 */
+  .coast-light :is(.moonlight, .sea-light), .coast-light .twinkle:nth-child(2n) { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coast-light, .night .twinkle, .lit .moon::before { display: none }
+}

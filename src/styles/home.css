@@ -47,7 +47,38 @@ body.home {
   z-index: -1;
   pointer-events: none;
 }
-.panorama img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 16% }
+.panorama {
+  --focus-x: 50%;
+  --focus-y: 16%;
+  --frame-width: 100%;
+  container-type: size;
+  overflow: hidden;
+}
+/* 整张原画和光效共用一次 cover 裁切。窄屏切换面板时只移动外层。 */
+.coast-art {
+  position: absolute;
+  left: var(--focus-x);
+  top: var(--focus-y);
+  transform: translate(calc(-1 * var(--focus-x)), calc(-1 * var(--focus-y)));
+  width: var(--frame-width);
+  height: 100%;
+}
+@supports (width: 1cqh) {
+  .coast-art {
+    width: max(var(--frame-width), 100cqh * 1671 / 941);
+    height: auto;
+    aspect-ratio: 1671 / 941;
+  }
+}
+.panorama img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus-x) var(--focus-y);
+}
 .panorama::after {
   content: "";
   z-index: 0;
@@ -226,21 +257,23 @@ body.home {
       linear-gradient(#03091c, #071839 43%, #03081a 96%);
   }
   .night, .moon { display: block; position: absolute; pointer-events: none }
-  .night { inset: 0; width: 100%; height: 100%; z-index: -3 }
+  .night { inset: 0; width: 100%; height: 100%; z-index: -3; overflow: hidden }
+  .night svg { display: block }
   .moon {
     z-index: -2;
     top: 8%;
     left: 14%;
     width: clamp(1.3rem,6.7vw,2.5rem);
-    filter: drop-shadow(0 0 8px #bfd6ff);
   }
+  .moon svg { display: block; filter: drop-shadow(0 0 8px #bfd6ff) }
   .panorama {
+    --focus-x: 78%;
+    --focus-y: 50%;
     inset: var(--picture-y) 0 auto;
     height: var(--picture-h);
     mask-image: linear-gradient(transparent, #0009 12%, black 26% 70%, #000c 82%, transparent);
     transition: top .65s ease;
   }
-  .panorama img { object-position: 78% center }
   .coast .panorama::after { content: none }
   [data-view="welcome"] .panorama { top: calc(39% - var(--picture-h) * .5) }
   :is([data-view="menu"], .home:not([data-view]):has(#menu:target)) .panorama { top: calc(24% - var(--picture-h) * .53) }
@@ -298,8 +331,7 @@ body.home {
 }
 @media (69/100 <= aspect-ratio <= 11/10) {
   /* 平板多裁掉左侧的一小段，避免横图中的新月与上方新月同时出现。 */
-  .panorama { overflow: hidden }
-  .panorama img { width: 124%; margin-left: -18.72%; object-position: 78% 22% }
+  .panorama { --frame-width: 124%; --focus-y: 22% }
 }
 @media (max-height: 680px) and (max-aspect-ratio: 11/10) {
   .moon { top: 5%; width: 1.12rem }

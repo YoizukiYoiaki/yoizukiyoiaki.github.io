@@ -3,6 +3,7 @@ import Page from '../layouts/Page.astro';
 import { greetings, sections } from '../data/site';
 import { scenes } from '../data/scenes';
 import '../styles/home.css';
+import '../styles/coast-motion.css';
 
 const scene = scenes['coast.title'];
 // 竖屏夜空固定星位，构建时按亮度合成路径，切换面板时不重新绘制。
@@ -19,16 +20,23 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
 ---
 <Page home description="宵月宵明的个人网站。在海边的观测所读数学、物理与天文笔记，翻阅小说和杂学文章，或去客厅看看宵明的画廊。">
   <main class="coast">
-    <svg class="night" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
-      {stars.map((d, i) => <path d={d} stroke="#d6edff" stroke-linecap="round"
-        stroke-width={.5 + .32 * i} opacity={.34 + .11 * i} />)}
-      <path fill="#d6edff" d="M311 76l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z" />
-    </svg>
-    <svg class="moon" viewBox="0 0 30 30" aria-hidden="true">
-      <path d="M13 1A14 14 0 1 0 29 20A15 15 0 0 1 13 1" fill="#eff4ff" />
-    </svg>
+    <div class="night" aria-hidden="true">
+      <svg viewBox="0 0 390 844" preserveAspectRatio="none" width="100%" height="100%">
+        {stars.map((d, i) => <path d={d} stroke="#d6edff" stroke-linecap="round"
+          stroke-width={.5 + .32 * i} opacity={.34 + .11 * i} />)}
+        <path fill="#d6edff" d="M311 76l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z" />
+      </svg>
+    </div>
+    <div class="moon" aria-hidden="true">
+      <svg viewBox="0 0 30 30">
+        <path d="M13 1A14 14 0 1 0 29 20A15 15 0 0 1 13 1" fill="#eff4ff" />
+      </svg>
+    </div>
     <div class="panorama">
-      <img src={scene.src} alt={scene.alt} fetchpriority="high" />
+      <div class="coast-art">
+        <img src={scene.src} alt={scene.alt} fetchpriority="high" />
+        <div class="coast-light" aria-hidden="true"></div>
+      </div>
     </div>
     <section id="title" aria-labelledby="site-name">
       <div class="wordmark">
@@ -78,6 +86,8 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
   </main>
 </Page>
 <script>
+  import { initCoastMotion } from '../scripts/coast-motion';
+
   // 仅首页入口要求重新抽取，包括在新标签页打开的链接。
   for (const entry of document.querySelectorAll<HTMLAnchorElement>('a[href="/academic/"]')) {
     entry.search = '?study=random';
@@ -155,4 +165,6 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
       else if (!welcome.hidden) line.click();
     }
   });
+
+  initCoastMotion();
 </script>
