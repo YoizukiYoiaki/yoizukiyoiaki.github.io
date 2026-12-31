@@ -68,6 +68,8 @@ Node 24.21.0，使用 npm.cmd ci 安装锁定依赖。Windows 下双击 start-as
 - 11.5 海岸动效见 `src/scripts/coast-motion.ts` 和 `src/styles/coast-motion.css`。原图和光效共用 `.coast-art`，以 1671 × 941 为坐标系。更换构图时要核对星位、流星路径、灯光和倒影区域。竖屏另有 390 × 844 的补景星空，月晕跟随补景新月。倒影仅在视野内绘制，页面转入后台或系统开启「减少动态效果」时停用环境动效。禁用脚本时保留原画。
 - 11.6–11.7 欢迎对白由 `src/scripts/greetings.ts` 抽取。25 句常规对白每轮不重复，仅在当前浏览器的 `yoizuki:greetings:v1` 保存已读编号，存储不可用时退回本页记忆。彩蛋不占常规句数。「换一句」第 3、5、10、15 次有特殊回应，读完一轮后继续点会看到结尾、停顿和第 1 句。运行 `node --test scripts/greetings.test.mjs` 验证抽取规则。
 - 仅点击 START 时判断开场彩蛋。标题画面中的流星结束后 5 秒内有 25% 概率触发，其次按前台停留时间选取 30 秒、1 分钟、3 分钟或 10 分钟档，最后考虑本页重复进入开场的三句回应。停留时长和点击次数均不写入存储。
+- 11.8 新增 8 句时间问候，见 `src/data/site.ts` 的 `timeGreetings`。START 和「换一句」优先处理 11.7 彩蛋。轮到常规抽取时，按设备本地时间以 15% 概率插入一句问候，每次开场至多一句，不占常规已读编号。时段依次为 00–05 时 T07/T08、05–08 时 T01/T02、08–12 时 T03、12–14 时 T04、14–18 时无、18–22 时 T05、22–24 时 T06，起点含、终点不含。
+- 同一时段的两句默认等概率。抽到 T06 后，当前浏览器的 `yoizuki:greetings:tomorrow:v1` 只记次日的本地日期。次日 00:00 至 05:00 抽中时间问候时，T08 的概率由 50% 提至 80%，时间问候总概率不变。出现 T08 后消耗本次加权，错过则在 05:00 失效。禁用存储时仍可在本页体验。
 - 复制 src/content/posts/moonlight 文件夹即可试写。更改 uid、slug 和标题，插图与 index.md 放在一起。uid 和 slug 必须唯一，改标题时保留两者。用 sections 控制收录目录。
 - 学术目录见 src/pages/academic.astro。文章的 sections 包含 academic 即可收录。subjects 可填 [mathematics, physics, astronomy] 中的一项或多项，也可使用其他学科名。未填学科的文章仍在「全部」里。tags 用于显示关键词。按日期倒序排列，跨学科笔记共用一条正文链接。
 - 从首页进入学术区时，按 src/data/scenes.ts 的 studyScenes 等概率抽取一张图，允许连续重复。可直接打开 /academic/?study=reading 预览窗边读书，另有 empty（无人）、writing（回眸）、sleeping（熟睡）。直接打开 /academic/ 默认显示回眸。
