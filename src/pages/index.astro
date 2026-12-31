@@ -1,6 +1,6 @@
 ---
 import Page from '../layouts/Page.astro';
-import { greetings, sections } from '../data/site';
+import { sections } from '../data/site';
 import { scenes } from '../data/scenes';
 import '../styles/home.css';
 import '../styles/coast-motion.css';
@@ -67,7 +67,7 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
         </svg>
         宵月宵明
       </div>
-      <button id="line" aria-live="polite" aria-atomic="true" data-lines={JSON.stringify(greetings)}></button>
+      <button id="line" aria-live="polite" aria-atomic="true"></button>
       <div class="actions">
         <button id="another">换一句 <span aria-hidden="true">↻</span></button>
         <button id="next">继续 <span aria-hidden="true">▷</span></button>
@@ -87,6 +87,7 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
 </Page>
 <script>
   import { initCoastMotion } from '../scripts/coast-motion';
+  import { createGreetings } from '../scripts/greetings';
 
   // 仅首页入口要求重新抽取，包括在新标签页打开的链接。
   for (const entry of document.querySelectorAll<HTMLAnchorElement>('a[href="/academic/"]')) {
@@ -100,19 +101,32 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
   const welcome = document.querySelector<HTMLElement>('#welcome')!;
   const menu = document.querySelector<HTMLElement>('#menu')!;
   const line = document.querySelector<HTMLButtonElement>('#line')!;
-  const lines: string[] = JSON.parse(line.dataset.lines!);
-  let remaining: string[] = [];
+  const greetings = createGreetings();
+  let titleSince = 0;
+  let hiddenSince = 0;
+  let lastMeteor = -Infinity;
 
-  // 每轮抽完再补齐，新一轮的第一句也避开上一句。
-  function greet() {
-    if (!remaining.length) remaining = [...lines];
-    const choices = remaining.filter(text => text !== line.textContent);
-    const next = choices[Math.floor(Math.random() * choices.length)] ?? remaining[0];
-    remaining.splice(remaining.indexOf(next), 1);
-    line.textContent = next;
-  }
+  // 只计算标题在前台的时间，切到后台就不再提及刚刚划过的流星。
+  document.addEventListener('visibilitychange', () => {
+    if (title.hidden) return;
+    if (document.hidden) {
+      hiddenSince = performance.now();
+      lastMeteor = -Infinity;
+    } else {
+      titleSince += performance.now() - hiddenSince;
+    }
+  });
+  document.querySelector<HTMLElement>('.coast-light')!.addEventListener('animationend', event => {
+    if (event.animationName === 'meteor' && !title.hidden && !document.hidden) {
+      lastMeteor = performance.now();
+    }
+  });
 
   function show(panel: HTMLElement, focus = true) {
+    if (panel === title) {
+      titleSince = hiddenSince = performance.now();
+      lastMeteor = -Infinity;
+    }
     document.body.dataset.view = panel.id;
     for (const item of [title, welcome, menu]) item.hidden = item !== panel;
     if (focus) panel.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
@@ -136,14 +150,18 @@ if (import.meta.env.DEV) Astro.response.headers.set('X-Yoizuki-Preview', 'dev');
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (entry === start) {
-        greet();
+        const now = performance.now();
+        const recent = now - lastMeteor <= 5000 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        line.textContent = greetings.start(now - titleSince, recent);
         show(welcome);
       } else {
         selectHome(entry.id === 'back' ? title : menu);
       }
     });
   }
-  document.querySelector('#another')!.addEventListener('click', greet);
+  document.querySelector('#another')!.addEventListener('click', () => {
+    line.textContent = greetings.another();
+  });
   for (const button of [line, document.querySelector('#next')!]) {
     button.addEventListener('click', () => selectHome(menu));
   }

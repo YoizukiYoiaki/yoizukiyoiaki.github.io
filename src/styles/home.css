@@ -195,6 +195,7 @@ body.home {
   display: block;
   width: 100%;
   text-align: left;
+  text-wrap: balance;
   color: inherit;
   text-shadow: inherit;
   font-size: clamp(1.12rem,1.65vw,2.2rem);
@@ -310,7 +311,6 @@ body.home {
     font-size: clamp(1.04rem,4.45vw,1.32rem);
     line-height: 1.85;
     margin: 1em 0 .65em;
-    text-wrap: pretty;
   }
   .actions { gap: .8rem; justify-content: space-between }
   #another { padding-left: 0 }
