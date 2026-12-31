@@ -5,15 +5,17 @@ import { createGreetings } from '../src/scripts/greetings.ts';
 
 const first = () => 0;
 
-test('连点彩蛋不占用 24 句常规对白，结尾后以首句开启下一轮', () => {
+test('连点彩蛋不占用常规对白，结尾后以首句开启下一轮', () => {
   const dialog = createGreetings(undefined, first);
   const ordinary = [dialog.start()];
-  for (let click = 1; click <= 27; click++) {
+  const milestones = [3, 5, 10, 15];
+  const clicks = greetings.length - 1 + milestones.length;
+  for (let click = 1; click <= clicks; click++) {
     const line = dialog.another();
-    if ([3, 5, 10, 15].includes(click)) assert.equal(line, extras.changes[click]);
+    if (milestones.includes(click)) assert.equal(line, extras.changes[click]);
     else ordinary.push(line);
   }
-  assert.equal(new Set(ordinary).size, 24);
+  assert.equal(new Set(ordinary).size, greetings.length);
   assert.deepEqual(new Set(ordinary), new Set(greetings));
   assert.deepEqual([dialog.another(), dialog.another()], extras.ending);
   assert.equal(dialog.another(), greetings[0]);
@@ -30,7 +32,7 @@ test('多标签页和刷新后接着抽，跨轮不连着重复，也不把结�
   const open = () => createGreetings(storage, () => .999);
   const tab = open();
   const seen = [tab.start(), open().start(), tab.another()];
-  while (seen.length < 24) seen.push(open().start());
+  while (seen.length < greetings.length) seen.push(open().start());
   assert.deepEqual(new Set(seen), new Set(greetings));
   const next = createGreetings(storage, first).start();
   assert.ok(greetings.includes(next));
