@@ -8,12 +8,16 @@ import { collectTimeline, openedOn, timelineMonths } from '../../data/timeline';
 const [posts, series, afterwords] = await Promise.all([getCollection('posts'), getSeries(), getAfterwords()]);
 const records = collectTimeline({ posts, series, afterwords });
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format();
-const months = timelineMonths(records, today);
+// 开站前后可能同月，分开排版，保留已有的月份锚点。
+const periods = [
+  { id: 'records', months: timelineMonths(records.filter(r => r.date >= openedOn), today) },
+  { id: 'prologue', months: timelineMonths(records.filter(r => r.date < openedOn), today) }
+];
 const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
 const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' });
 const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long', timeZone: 'UTC' });
 ---
-<Page title="观测所日志" description="从宵月观测所开放的第一天起，沿着时间线翻阅重要事件、网站更新、作品刊登与馆藏记录。">
+<Page title="观测所日志" description="沿着时间线翻阅宵月观测所的更新、作品与馆藏，往前还能读到建站和宵明的故事。">
   <main class="timeline">
     <div class="dawn">
       <img src="/coast-dawn.webp" alt="" width="1670" height="941" fetchpriority="high" />
@@ -32,65 +36,73 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
       </a>
     </div>
 
-    <div id="records">
-      {Array.from(months, ([month, days]) => (
-        <section class="month" aria-labelledby={'month-' + month}>
-          <h2 id={'month-' + month}>
-            <span class="year">{month.slice(0, 4)}</span>
-            <span class="rule" aria-hidden="true">✦</span>
-            <span class="english" lang="en" aria-hidden="true">{monthName.format(new Date(month))}</span>
-            <span>{Number(month.slice(5))} 月</span>
-          </h2>
-          <ol>
-            {days.map(([date, entries]) => (
-              <li class="day" id={'day-' + date}>
-                <h3>
-                  <time datetime={date}>
-                    {date.slice(8)}<span>{weekday.format(new Date(date))}</span>
-                  </time>
-                </h3>
-                <ul>
-                  {entries.map(({ kind, context, title, href, note, links, opening }) => (
-                    <li class:list={['entry', { opening }]} data-kind={kind}>
-                      <span class="point" aria-hidden="true">
-                        {opening ? (
-                          <svg width="23" height="23" viewBox="0 0 26 26" fill="currentColor">
-                            <path d="M16 2A11 11 0 1 0 24 16A10 10 0 0 1 16 2Z"/>
-                            <path d="m19 4 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
-                          </svg>
-                        ) : kind === '网站更新' ? <span class="dot"></span> : (
-                          <svg width="16" height="20" viewBox="-8 -10 16 20" fill="currentColor">
-                            <path d="M0-10C.7-2.5 1.6-1 8 0 1.6 1 .7 2.5 0 10-.7 2.5-1.6 1-8 0-1.6-1-.7-2.5 0-10Z"/>
-                          </svg>
-                        )}
-                      </span>
-                      <p class="context"><span>{kind}</span><span>{context}</span></p>
-                      <p class="subject">
-                        {href ? (
-                          <a href={href}>{title}<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-                            <path d="M3 13 13 3M3.5 3H13v9.5" fill="none" stroke="currentColor" stroke-width="1.25"/>
-                          </svg></a>
-                        ) : title}
-                      </p>
-                      {links && (
-                        <ul class="related">
-                          {links.map(link => (
-                            <li><a href={link.href} aria-label={title + ' · ' + link.title}>{link.title}
-                              <span aria-hidden="true">↗</span>
-                            </a></li>
-                          ))}
-                        </ul>
-                      )}
-                      {note && <p class="note">{note}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-    </div>
+    {periods.map(({ id, months }) => months.size > 0 && (
+      <div id={id} class="period">
+        {Array.from(months, ([month, days], index) => {
+          const heading = (id === 'prologue' ? 'before-' : 'month-') + month;
+          return (
+            <section class="month" aria-labelledby={heading}>
+              <h2 id={heading}>
+                <span class="year">{month.slice(0, 4)}</span>
+                {id === 'prologue' && index === 0 ? (
+                  <span class="rule divider"><span>开站以前</span></span>
+                ) : <span class="rule" aria-hidden="true">✦</span>}
+                <span class="english" lang="en" aria-hidden="true">{monthName.format(new Date(month))}</span>
+                <span>{Number(month.slice(5))} 月</span>
+              </h2>
+              <ol>
+                {days.map(([date, entries]) => (
+                  <li class="day" id={'day-' + date}>
+                    <h3>
+                      <time datetime={date}>
+                        {date.slice(8)}<span>{weekday.format(new Date(date))}</span>
+                      </time>
+                    </h3>
+                    <ul>
+                      {entries.map(({ kind, context, title, href, note, reply, links, opening }) => (
+                        <li class:list={['entry', { opening }]} data-kind={kind}>
+                          <span class="point" aria-hidden="true">
+                            {opening ? (
+                              <svg width="23" height="23" viewBox="0 0 26 26" fill="currentColor">
+                                <path d="M16 2A11 11 0 1 0 24 16A10 10 0 0 1 16 2Z"/>
+                                <path d="m19 4 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+                              </svg>
+                            ) : kind === '网站更新' ? <span class="dot"></span> : (
+                              <svg width="16" height="20" viewBox="-8 -10 16 20" fill="currentColor">
+                                <path d="M0-10C.7-2.5 1.6-1 8 0 1.6 1 .7 2.5 0 10-.7 2.5-1.6 1-8 0-1.6-1-.7-2.5 0-10Z"/>
+                              </svg>
+                            )}
+                          </span>
+                          <p class="context"><span>{kind}</span><span>{context}</span></p>
+                          <p class="subject">
+                            {href ? (
+                              <a href={href}>{title}<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M3 13 13 3M3.5 3H13v9.5" fill="none" stroke="currentColor" stroke-width="1.25"/>
+                              </svg></a>
+                            ) : title}
+                          </p>
+                          {note && <p class="note">{note}</p>}
+                          {reply && <p class="reply"><span>宵明</span>「{reply}」</p>}
+                          {links && (
+                            <ul class="related">
+                              {links.map(link => (
+                                <li><a href={link.href} aria-label={title + ' · ' + link.title}>{link.title}
+                                  <span aria-hidden="true">↗</span>
+                                </a></li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
+    ))}
     <footer><a href="/about/#log">←　返回「关于本站」</a></footer>
   </main>
 </Page>
@@ -178,13 +190,21 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
   #uptime { font-size: .9rem; color: var(--gold); letter-spacing: .16em }
   #uptime span { font: 1.55rem Georgia, serif; letter-spacing: .05em; margin-inline: .12em }
   .down { display: grid; place-items: center; position: absolute; inset: auto 0 0; margin: auto; width: 3rem; height: 2.75rem; color: var(--gold) }
-  #records {
+  .period {
     --date-width: 5.25rem;
     --gutter: clamp(1.75rem, 3vw, 3rem);
     width: min(51rem, 86vw);
     margin: auto;
     padding-top: 2rem;
   }
+  #prologue {
+    --gold: #c7ccff;
+    padding-top: 1.8rem;
+    scroll-margin-top: 1rem;
+  }
+  .rule.divider { font-size: 1.28rem; letter-spacing: .24em }
+  .divider span { display: inline-flex; gap: .65em; align-items: center; text-indent: .24em }
+  .divider span::before, .divider span::after { content: '✧'; font-size: .72em; letter-spacing: 0 }
   .month + .month { margin-top: 4rem }
   h2 { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 2.15rem; color: var(--gold); font-size: 1.16rem; letter-spacing: .12em; white-space: nowrap }
   .year { width: var(--date-width); text-align: center; font: 2rem/1.45 Georgia, serif; letter-spacing: .08em }
@@ -229,7 +249,14 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
   .related a:is(:hover, :focus-visible), .related span { color: var(--gold) }
   .related span { margin-left: .4em; font-size: .85em }
   .note { max-width: 37em; line-height: 1.95; font-size: 1rem; margin-top: .45rem; letter-spacing: .04em; color: #cbd5ed; text-wrap: pretty }
+  #prologue .note { white-space: pre-line }
+  #prologue .entry::before, #prologue .context span:first-child::after { background: #c7ccff55 }
+  #prologue .point svg { filter: drop-shadow(0 0 5px #9da6ff88) }
+  #prologue .related a { color: var(--gold) }
+  #prologue .related a:is(:hover, :focus-visible) { color: #fff }
   .opening .subject { color: var(--gold); letter-spacing: .12em }
+  .reply { margin-top: .7rem; color: #eee8ff; letter-spacing: .04em; font-size: 1rem }
+  .reply span { color: var(--gold); font-size: .88em; margin-right: .3em; letter-spacing: .15em }
   footer { padding: 2.5rem 0 4rem; text-align: center; color: #d7dbef; letter-spacing: .12em; font-size: .95rem }
   footer a { display: inline-block; padding: .65rem }
   @media (max-width: 1250px) {
@@ -245,7 +272,10 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
     .title span { gap: .7rem; font-size: .68rem; letter-spacing: .21em }
     .title span::before, .title span::after { width: 2rem }
     .since { font-size: .89rem; letter-spacing: .065em }
-    #records { --date-width: 2.65rem; --gutter: 1.35rem; width: min(92%, 35rem); padding: 1.2rem 0 0 }
+    .period { --date-width: 2.65rem; --gutter: 1.35rem; width: min(92%, 35rem); padding: 1.2rem 0 0 }
+    .rule.divider { font-size: 1.04rem; letter-spacing: .14em }
+    .divider span { gap: .3em; text-indent: .14em }
+    #prologue .month:first-child .english { display: none }
     h2 { gap: .85rem; font-size: 1rem; margin-bottom: 1.8rem }
     .english { font-size: .7rem; letter-spacing: .17em }
     .year { width: auto; font-size: 1.55rem }
@@ -255,12 +285,12 @@ const start = new Date(openedOn).toLocaleDateString('zh-CN', { dateStyle: 'long'
     .context { font-size: .78rem; letter-spacing: .035em }
     .context span:first-child::after { width: 1rem; margin: 0 .55rem }
     .subject { font-size: 1.11rem; letter-spacing: .035em; text-wrap: balance }
-    .note { font-size: .94rem }
+    .note, .reply { font-size: .94rem }
     .day:not(:last-child) .entry:last-child { padding-bottom: 2.7rem }
     footer { padding-block: 1rem 2.75rem }
   }
   @media (max-width: 370px) {
-    #records { --date-width: 2.15rem; --gutter: 1.12rem }
+    .period { --date-width: 2.15rem; --gutter: 1.12rem }
     h2 { gap: .65rem }
     .english { letter-spacing: .12em }
     .context { font-size: .75rem; letter-spacing: 0 }

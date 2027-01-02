@@ -8,12 +8,13 @@ export { openedOn };
 
 type Entry = {
   date: string;
-  kind: '重要事件' | '网站更新' | '作品刊登' | '馆藏更新';
+  kind: '重要事件' | '网站更新' | '作品刊登' | '馆藏更新' | '建站前史' | '宵明小史';
   context: string;
   title: string;
   href?: string;
   note?: string;
-  links?: { title: string; href: string }[];
+  reply?: string;
+  links?: readonly { title: string; href: string }[];
   opening?: boolean;
 };
 
